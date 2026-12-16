@@ -1,0 +1,99 @@
+
+generator client {
+  provider = "prisma-client"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+enum TipoInventario {
+  PAPELERIA
+  CONSUMIBLES
+}
+
+enum TipoMovimiento {
+  ENTRADA
+  SALIDA
+  AJUSTE
+}
+
+enum RolUsuario {
+  ADMIN
+  ALMACEN
+  CONSULTA
+}
+
+model Usuario {
+  id           Int         @id @default(autoincrement())
+  nombre       String      @db.VarChar(120)
+  usuario      String      @unique @db.VarChar(60)
+  passwordHash String      @db.VarChar(255)
+  rol          RolUsuario  @default(ALMACEN)
+  activo       Boolean     @default(true)
+  movimientos  Movimiento[]
+  createdAt    DateTime    @default(now())
+}
+
+model Personal {
+  id             Int          @id @default(autoincrement())
+  codigo         String       @unique @db.VarChar(30)
+  nombreCompleto String       @db.VarChar(150)
+  area           String?      @db.VarChar(100)
+  cargo          String?      @db.VarChar(100)
+  activo         Boolean      @default(true)
+  movimientos    Movimiento[]
+  createdAt      DateTime     @default(now())
+}
+
+model Categoria {
+  id             Int             @id @default(autoincrement())
+  nombre         String          @db.VarChar(100)
+  tipoInventario TipoInventario
+  activo         Boolean         @default(true)
+  productos      Producto[]
+
+  @@unique([nombre, tipoInventario])
+}
+
+model Producto {
+  id             Int             @id @default(autoincrement())
+  codigo         String          @unique @db.VarChar(50)
+  nombre         String          @db.VarChar(150)
+  descripcion    String?         @db.Text
+  unidad         String          @db.VarChar(30)
+  stockActual    Int             @default(0)
+  stockMinimo    Int             @default(0)
+  tipoInventario TipoInventario
+  categoriaId    Int
+  activo         Boolean         @default(true)
+  categoria      Categoria       @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  movimientos    Movimiento[]
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt
+
+  @@index([tipoInventario])
+  @@index([categoriaId])
+}
+
+model Movimiento {
+  id             Int             @id @default(autoincrement())
+  tipo           TipoMovimiento
+  cantidad       Int
+  stockAnterior  Int
+  stockNuevo     Int
+  observacion    String?         @db.Text
+  documento      String?         @db.VarChar(100)
+  productoId     Int
+  personalId     Int?
+  usuarioId      Int
+  producto       Producto        @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  personal       Personal?       @relation(fields: [personalId], references: [id], onDelete: Restrict)
+  usuario        Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  createdAt      DateTime        @default(now())
+
+  @@index([productoId, createdAt])
+  @@index([personalId])
+  @@index([tipo])
+}
