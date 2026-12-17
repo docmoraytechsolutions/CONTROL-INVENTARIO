@@ -13,6 +13,7 @@ import {
   ClipboardList,
   ShoppingCart,
   AlertTriangle,
+  LogOut,
   RefreshCw,
 } from "lucide-react";
 
@@ -20,10 +21,55 @@ import "./App.css";
 import Productos from "./components/Productos";
 import Movimientos from "./components/Movimientos";
 import Personal from "./components/Personal";
+import Login from "./components/Login";
 import api from "./services/api";
-
+import SolicitudesAdmin from "./components/SolicitudesAdmin";
+import ConsultarStock from "./components/ConsultarStock";
+import NuevaSolicitud from "./components/NuevaSolicitud";
+import MisSolicitudes from "./components/MisSolicitudes";
+import MiPerfil from "./components/MiPerfil";
+import InicioPersonal from "./components/InicioPersonal";
 function App() {
-  const [seccion, setSeccion] = useState("Inicio");
+const [seccion, setSeccion] = useState(() => {
+  const token = localStorage.getItem("token");
+  const usuarioGuardado = localStorage.getItem("usuario");
+
+  if (token && usuarioGuardado) {
+    try {
+      const usuario = JSON.parse(usuarioGuardado);
+      return usuario.rol === "ADMIN"
+        ? "Inicio"
+        : "Inicio";
+    } catch {
+      return "Inicio";
+    }
+  }
+
+  return "Inicio";
+});  
+const [usuarioActual, setUsuarioActual] = useState(() => {
+  try {
+    const usuarioGuardado = localStorage.getItem("usuario");
+    const token = localStorage.getItem("token");
+
+    return token && usuarioGuardado
+      ? JSON.parse(usuarioGuardado)
+      : null;
+  } catch {
+    return null;
+  }
+});
+useEffect(() => {
+  if (usuarioActual) {
+    setSeccion("Inicio");
+    setInventario("PAPELERÍA");
+  }
+}, [usuarioActual]);
+const cerrarSesion = () => {
+  localStorage.removeItem("token");
+  localStorage.removeItem("usuario");
+  setUsuarioActual(null);
+};
   const [inventario, setInventario] = useState("PAPELERÍA");
   const [menuAbierto, setMenuAbierto] = useState(true);
 
@@ -73,9 +119,11 @@ function App() {
     }
   };
 
-  useEffect(() => {
+useEffect(() => {
+  if (usuarioActual?.rol === "ADMIN") {
     cargarInicio();
-  }, []);
+  }
+}, [usuarioActual]);
 
   // Productos activos
   const productosActivos = productos.filter(
@@ -90,16 +138,26 @@ function App() {
     return stock <= minimo;
   });
 
-  const opciones = [
-    { nombre: "Inicio", icono: LayoutDashboard },
-    { nombre: "Personal", icono: Users },
-    { nombre: "Movimientos", icono: History },
-  ];
+const opciones =
+  usuarioActual?.rol === "ADMIN"
+    ? [
+        { nombre: "Inicio", icono: LayoutDashboard },
+        { nombre: "Personal", icono: Users },
+        { nombre: "Movimientos", icono: History },
+        { nombre: "Solicitudes", icono: ClipboardList },
+      ]
+    : [
+        { nombre: "Inicio", icono: LayoutDashboard },
+        { nombre: "Consultar stock", icono: Package },
+        { nombre: "Nueva solicitud", icono: ClipboardList },
+        { nombre: "Mis solicitudes", icono: History },
+        { nombre: "Mi perfil", icono: Users },
+      ];
 
   const cambiarSeccion = (nombre) => {
     setSeccion(nombre);
 
-    if (nombre === "Inicio") {
+    if (nombre === "Inicio" && usuarioActual?.rol === "ADMIN") {
       cargarInicio();
     }
   };
@@ -366,41 +424,58 @@ function App() {
   );
 
   const renderContenido = () => {
+
+    // PANEL DEL ADMINISTRADOR
+    if (usuarioActual?.rol === "ADMIN") {
+      switch (seccion) {
+        case "Inicio":
+          return renderInicio();
+
+        case "Productos":
+          return <Productos inventario={inventario} />;
+
+        case "Movimientos":
+          return <Movimientos />;
+        case "Solicitudes":
+          return <SolicitudesAdmin />;
+        case "Personal":
+          return <Personal />;
+
+        default:
+          return (
+            <div className="module-page">
+              <span className="eyebrow">GESTIÓN DE INVENTARIO</span>
+              <h1>{seccion}</h1>
+              <p className="module-description">
+                Este módulo estará disponible próximamente.
+              </p>
+            </div>
+          );
+      }
+    }
+
+    // PORTAL DEL PERSONAL
     switch (seccion) {
       case "Inicio":
-        return renderInicio();
+        return <InicioPersonal usuario={usuarioActual} />;
 
-      case "Productos":
-        return <Productos inventario={inventario} />;
+      case "Consultar stock":
+          return <ConsultarStock />;
+      case "Nueva solicitud":
+         return <NuevaSolicitud />;
+      case "Mis solicitudes":
+          return <MisSolicitudes />;
 
-      case "Movimientos":
-        return <Movimientos />;
-
-      case "Personal":
-        return <Personal />;
+      case "Mi perfil":
+        return <MiPerfil />;
 
       default:
-        return (
-          <div className="module-page">
-            <span className="eyebrow">GESTIÓN DE INVENTARIO</span>
-            <h1>{seccion}</h1>
-
-            <p className="module-description">
-              Este módulo estará disponible próximamente.
-            </p>
-
-            <div className="coming-soon">
-              <ClipboardList size={38} />
-              <strong>Estamos preparando este módulo</strong>
-              <span>
-                Aquí podrás gestionar {seccion.toLowerCase()} del sistema.
-              </span>
-            </div>
-          </div>
-        );
+        return null;
     }
   };
-
+if (!usuarioActual) {
+  return <Login onLogin={setUsuarioActual} />;
+}
   return (
     <div className="app-container">
       <aside className={`sidebar ${menuAbierto ? "" : "sidebar-closed"}`}>
@@ -442,44 +517,51 @@ function App() {
             })}
           </nav>
 
-          {menuAbierto && (
-            <>
-              <p className="menu-label inventory-label">
-                INVENTARIOS
-              </p>
+         {menuAbierto && usuarioActual?.rol === "ADMIN" && (
+          <>
+            <p className="menu-label inventory-label">
+              INVENTARIOS
+            </p>
 
-              {inventarios.map((item) => {
-                const Icono = item.icono;
+            {inventarios.map((item) => {
+              const Icono = item.icono;
 
-                return (
-                  <button
-                    key={item.nombre}
-                    className={`nav-item ${
-                      inventario === item.nombre && seccion === "Productos"
-                        ? "active"
-                        : ""
-                    }`}
-                    onClick={() => cambiarInventario(item.nombre)}
-                  >
-                    <Icono size={19} />
-                    <span>
-                      {item.nombre === "PAPELERÍA"
-                        ? "Papelería"
-                        : "Consumibles"}
-                    </span>
-                  </button>
-                );
-              })}
-            </>
-          )}
+              return (
+                <button
+                  key={item.nombre}
+                  className={`nav-item ${
+                    inventario === item.nombre && seccion === "Productos"
+                      ? "active"
+                      : ""
+                  }`}
+                  onClick={() => cambiarInventario(item.nombre)}
+                >
+                  <Icono size={19} />
+                  <span>
+                    {item.nombre === "PAPELERÍA"
+                      ? "Papelería"
+                      : "Consumibles"}
+                  </span>
+                </button>
+              );
+            })}
+          </>
+        )}
         </div>
 
         {menuAbierto && (
           <div className="sidebar-footer">
-            <div className="user-avatar">AD</div>
+            <div className="user-avatar">
+              {usuarioActual.nombre?.charAt(0).toUpperCase()}
+            </div>
+
             <div>
-              <strong>Administrador</strong>
-              <span>Panel de administración</span>
+              <strong>{usuarioActual.nombre}</strong>
+              <span>
+                {usuarioActual.rol === "ADMIN"
+                  ? "Panel de administración"
+                  : "Portal de personal"}
+              </span>
             </div>
           </div>
         )}
@@ -501,6 +583,7 @@ function App() {
             <strong>{seccion}</strong>
           </div>
 
+          
           <div className="topbar-actions">
             <button
               className="icon-button notification-button"
@@ -512,7 +595,18 @@ function App() {
               )}
             </button>
 
-            <div className="top-avatar">AD</div>
+            <div className="top-avatar">
+              {usuarioActual.nombre?.charAt(0).toUpperCase()}
+            </div>
+
+           <button
+              className="btn-cerrar-sesion"
+              onClick={cerrarSesion}
+              title="Cerrar sesión"
+            >
+              <LogOut size={18} />
+              <span>Cerrar sesión</span>
+            </button>
           </div>
         </header>
 

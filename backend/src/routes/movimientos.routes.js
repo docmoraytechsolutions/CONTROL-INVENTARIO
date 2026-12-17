@@ -1,11 +1,19 @@
 
 import { Router } from "express";
 import { prisma } from "../config/prisma.js";
+import {
+  authMiddleware,
+  requireRole,
+} from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
+// Todas las rutas requieren iniciar sesión
+router.use(authMiddleware);
+
 // LISTAR MOVIMIENTOS
-router.get("/", async (req, res) => {
+// SOLO ADMIN
+router.get("/", requireRole("ADMIN"), async (req, res) => {
   try {
     const { tipo, productoId, tipoInventario } = req.query;
 
@@ -50,22 +58,28 @@ router.get("/", async (req, res) => {
   }
 });
 
+
 // REGISTRAR MOVIMIENTO
-router.post("/", async (req, res) => {
+// SOLO ADMIN
+router.post("/", requireRole("ADMIN"), async (req, res) => {
   try {
     const {
       tipo,
-      productoId,
-      cantidad,
       observacion,
       documento,
       personalId,
-      usuarioId,
     } = req.body;
 
-    const idProducto = Number(productoId);
-    const cantidadMovimiento = Number(cantidad);
-    const idUsuario = Number(usuarioId);
+    // Permitir tanto la nueva lista como el formato anterior
+    const items = Array.isArray(req.body.items)
+      ? req.body.items
+      : [{
+          productoId: req.body.productoId,
+          cantidad: req.body.cantidad,
+        }];
+
+    const idUsuario = Number(req.usuario.id);
+
     const idPersonal =
       personalId === "" || personalId === null || personalId === undefined
         ? null
@@ -77,16 +91,15 @@ router.post("/", async (req, res) => {
       });
     }
 
-    if (
-      !Number.isInteger(idProducto) ||
-      idProducto <= 0 ||
-      !Number.isInteger(cantidadMovimiento) ||
-      cantidadMovimiento <= 0 ||
-      !Number.isInteger(idUsuario) ||
-      idUsuario <= 0
-    ) {
+    if (!items.length) {
       return res.status(400).json({
-        mensaje: "Verifica el producto, la cantidad y el usuario",
+        mensaje: "Agrega al menos un producto",
+      });
+    }
+
+    if (!Number.isInteger(idUsuario) || idUsuario <= 0) {
+      return res.status(400).json({
+        mensaje: "Usuario inválido",
       });
     }
 
@@ -99,15 +112,28 @@ router.post("/", async (req, res) => {
       });
     }
 
-    const resultado = await prisma.$transaction(async (tx) => {
-      const producto = await tx.producto.findUnique({
-        where: { id: idProducto },
+    // VALIDAR PRODUCTOS Y CANTIDADES
+    const itemsValidados = items.map((item) => ({
+      productoId: Number(item.productoId),
+      cantidad: Number(item.cantidad),
+    }));
+
+    const itemsInvalidos = itemsValidados.some(
+      (item) =>
+        !Number.isInteger(item.productoId) ||
+        item.productoId <= 0 ||
+        !Number.isInteger(item.cantidad) ||
+        item.cantidad <= 0
+    );
+
+    if (itemsInvalidos) {
+      return res.status(400).json({
+        mensaje: "Verifica los productos y sus cantidades",
       });
+    }
 
-      if (!producto || !producto.activo) {
-        throw new Error("PRODUCTO_NO_ENCONTRADO");
-      }
-
+    // REGISTRAR TODOS LOS PRODUCTOS EN UNA SOLA TRANSACCIÓN
+    const resultado = await prisma.$transaction(async (tx) => {
       const usuario = await tx.usuario.findUnique({
         where: { id: idUsuario },
       });
@@ -126,70 +152,95 @@ router.post("/", async (req, res) => {
         }
       }
 
-      const stockAnterior = producto.stockActual;
-      let stockNuevo = stockAnterior;
+      const movimientos = [];
 
-      if (tipo === "ENTRADA") {
-        stockNuevo = stockAnterior + cantidadMovimiento;
-      }
+      for (const item of itemsValidados) {
+        const producto = await tx.producto.findUnique({
+          where: { id: item.productoId },
+        });
 
-      if (tipo === "SALIDA") {
-        if (cantidadMovimiento > stockAnterior) {
-          throw new Error("STOCK_INSUFICIENTE");
+        if (!producto || !producto.activo) {
+          throw new Error("PRODUCTO_NO_ENCONTRADO");
         }
 
-        stockNuevo = stockAnterior - cantidadMovimiento;
-      }
+        const stockAnterior = producto.stockActual;
+        let stockNuevo = stockAnterior;
 
-      if (tipo === "AJUSTE") {
-        stockNuevo = cantidadMovimiento;
-      }
+        if (tipo === "ENTRADA") {
+          stockNuevo = stockAnterior + item.cantidad;
+        }
 
-      await tx.producto.update({
-        where: { id: idProducto },
-        data: { stockActual: stockNuevo },
-      });
+        if (tipo === "SALIDA") {
+          if (item.cantidad > stockAnterior) {
+            throw new Error(
+              `STOCK_INSUFICIENTE:${producto.nombre}`
+            );
+          }
 
-      const movimiento = await tx.movimiento.create({
-        data: {
-          tipo,
-          cantidad: cantidadMovimiento,
-          stockAnterior,
-          stockNuevo,
-          observacion: observacion?.trim() || null,
-          documento: documento?.trim() || null,
-          productoId: idProducto,
-          personalId: idPersonal,
-          usuarioId: idUsuario,
-        },
-        include: {
-          producto: true,
-          personal: true,
-          usuario: {
-            select: {
-              id: true,
-              nombre: true,
-              usuario: true,
+          stockNuevo = stockAnterior - item.cantidad;
+        }
+
+        if (tipo === "AJUSTE") {
+          stockNuevo = item.cantidad;
+        }
+
+        await tx.producto.update({
+          where: { id: item.productoId },
+          data: { stockActual: stockNuevo },
+        });
+
+        const movimiento = await tx.movimiento.create({
+          data: {
+            tipo,
+            cantidad: item.cantidad,
+            stockAnterior,
+            stockNuevo,
+            observacion: observacion?.trim() || null,
+            documento: documento?.trim() || null,
+            productoId: item.productoId,
+            personalId: idPersonal,
+            usuarioId: idUsuario,
+          },
+          include: {
+            producto: true,
+            personal: true,
+            usuario: {
+              select: {
+                id: true,
+                nombre: true,
+                usuario: true,
+              },
             },
           },
-        },
-      });
+        });
 
-      return movimiento;
+        movimientos.push(movimiento);
+      }
+
+      return movimientos;
     });
 
-    res.status(201).json({
-      mensaje: "Movimiento registrado correctamente",
-      movimiento: resultado,
+    return res.status(201).json({
+      mensaje: "Movimientos registrados correctamente",
+      cantidad: resultado.length,
+      movimientos: resultado,
     });
+
   } catch (error) {
     console.error("Error al registrar movimiento:", error);
+
+    if (error.message.startsWith("STOCK_INSUFICIENTE:")) {
+      const nombreProducto = error.message.split(":")[1];
+
+      return res.status(400).json({
+        mensaje: `No hay stock suficiente para el producto: ${nombreProducto}`,
+      });
+    }
 
     const mensajes = {
       PRODUCTO_NO_ENCONTRADO: "Producto no encontrado o inactivo",
       USUARIO_NO_ENCONTRADO: "Usuario no encontrado o inactivo",
       PERSONAL_NO_ENCONTRADO: "Personal no encontrado o inactivo",
-      STOCK_INSUFICIENTE: "No hay stock suficiente para realizar la salida",
     };
 
     if (mensajes[error.message]) {
@@ -198,8 +249,8 @@ router.post("/", async (req, res) => {
       });
     }
 
-    res.status(500).json({
-      mensaje: "Error al registrar movimiento",
+    return res.status(500).json({
+      mensaje: "Error al registrar los movimientos",
     });
   }
 });

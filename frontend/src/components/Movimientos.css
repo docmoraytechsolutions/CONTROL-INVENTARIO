@@ -737,3 +737,102 @@
     font-size: 11px;
   }
 }
+
+/* CANTIDAD Y BOTÓN AGREGAR */
+.mov-cantidad-agregar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.mov-cantidad-agregar input {
+  flex: 1;
+  min-width: 0;
+}
+
+.mov-cantidad-agregar button {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 8px;
+  background: #3463AB;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mov-cantidad-agregar button:hover {
+  background: #284f8c;
+}
+
+.mov-cantidad-agregar button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+/* LISTA DE PRODUCTOS */
+.mov-carrito {
+  margin-top: 22px;
+  padding: 18px;
+  background: #F5F7F8;
+  border: 1px solid #e1e5e9;
+  border-radius: 10px;
+}
+
+.mov-carrito h4 {
+  margin: 0 0 15px;
+  color: #222224;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.mov-carrito-tabla-contenedor {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.mov-carrito-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  background: white;
+}
+
+.mov-carrito-tabla th,
+.mov-carrito-tabla td {
+  padding: 12px;
+  border-bottom: 1px solid #e8ebef;
+  text-align: left;
+  font-size: 14px;
+  white-space: nowrap;
+}
+
+.mov-carrito-tabla th {
+  background: #eef1f5;
+  color: #222224;
+  font-weight: 700;
+}
+
+.mov-carrito-tabla td input {
+  width: 85px;
+  padding: 8px;
+  border: 1px solid #d5dbe2;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.mov-carrito-tabla td button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border: none;
+  border-radius: 7px;
+  background: #feecec;
+  color: #d93636;
+  cursor: pointer;
+}
+
+.mov-carrito-tabla td button:hover {
+  background: #fbdada;
+}

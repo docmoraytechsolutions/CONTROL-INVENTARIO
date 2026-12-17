@@ -1,0 +1,937 @@
+
+.solicitudes-admin {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.solicitudes-encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.solicitudes-encabezado h1 {
+  margin: 8px 0;
+  color: #222224;
+  font-size: 27px;
+  font-weight: 750;
+}
+
+.solicitudes-encabezado p {
+  margin: 0;
+  color: #737b84;
+  font-size: 14px;
+}
+
+.solicitudes-actualizar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: 1px solid #dce4e9;
+  border-radius: 9px;
+  background: #fff;
+  color: #3463ab;
+  font-weight: 650;
+  cursor: pointer;
+}
+
+.solicitudes-actualizar:hover {
+  background: #f2f6fb;
+}
+
+.solicitudes-resumen {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 15px;
+}
+
+.solicitud-resumen-card {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #e8edf0;
+  border-radius: 13px;
+  background: #fff;
+  color: #3463ab;
+}
+
+.solicitud-resumen-card.pendiente {
+  color: #bd8421;
+}
+
+.solicitud-resumen-card.aprobada {
+  color: #4fad35;
+}
+
+.solicitud-resumen-card div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.solicitud-resumen-card span {
+  color: #737b84;
+  font-size: 12px;
+}
+
+.solicitud-resumen-card strong {
+  color: #222224;
+  font-size: 25px;
+}
+
+.solicitudes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 17px;
+}
+
+.solicitud-admin-card {
+  padding: 21px;
+  border: 1px solid #e8edf0;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgba(30, 45, 60, 0.035);
+}
+
+.solicitud-admin-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+}
+
+.solicitud-numero {
+  color: #3463ab;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+}
+
+.solicitud-admin-top h3 {
+  margin: 7px 0 5px;
+  color: #222224;
+  font-size: 18px;
+}
+
+.solicitud-admin-top p,
+.solicitud-admin-top small {
+  margin: 0 0 5px;
+  color: #7b838b;
+  font-size: 12px;
+}
+
+.solicitud-estado {
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.solicitud-estado.pendiente {
+  background: #fff5df;
+  color: #a66c12;
+}
+
+.solicitud-estado.aprobada {
+  background: #eaf4ff;
+  color: #3463ab;
+}
+
+.solicitud-estado.rechazada {
+  background: #ffeded;
+  color: #c34444;
+}
+
+.solicitud-estado.entregada {
+  background: #eaf7e7;
+  color: #398b2d;
+}
+
+.solicitud-observacion,
+.solicitud-observacion-admin {
+  margin-top: 17px;
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: #f5f7f8;
+}
+
+.solicitud-observacion strong,
+.solicitud-observacion-admin strong {
+  color: #3463ab;
+  font-size: 12px;
+}
+
+.solicitud-observacion p,
+.solicitud-observacion-admin p {
+  margin: 6px 0 0;
+  color: #555e67;
+  font-size: 13px;
+}
+
+.solicitud-detalles {
+  margin-top: 20px;
+}
+
+.solicitud-detalles h4 {
+  margin: 0 0 12px;
+  color: #30363d;
+  font-size: 14px;
+}
+
+.solicitud-tabla-contenedor {
+  overflow-x: auto;
+}
+
+.solicitud-tabla {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 560px;
+}
+
+.solicitud-tabla th {
+  padding: 12px;
+  background: #f5f7f8;
+  color: #66717b;
+  text-align: left;
+  font-size: 11px;
+  font-weight: 750;
+}
+
+.solicitud-tabla td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #edf0f2;
+  color: #4d555d;
+  font-size: 12px;
+}
+
+.solicitud-tabla td strong,
+.solicitud-tabla td small {
+  display: block;
+}
+
+.solicitud-tabla td strong {
+  color: #292e33;
+  font-size: 13px;
+}
+
+.solicitud-tabla td small {
+  margin-top: 4px;
+  color: #89919a;
+  font-size: 11px;
+}
+
+.solicitud-tabla input {
+  width: 85px;
+  padding: 8px;
+  border: 1px solid #dce4e9;
+  border-radius: 7px;
+  outline: none;
+}
+
+.solicitud-tabla input:focus {
+  border-color: #4fad35;
+}
+
+.solicitud-admin-acciones {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-top: 18px;
+}
+
+.solicitud-admin-acciones textarea {
+  width: 100%;
+  min-height: 75px;
+  padding: 12px;
+  resize: vertical;
+  border: 1px solid #e0e6ea;
+  border-radius: 9px;
+  outline: none;
+  font: inherit;
+  font-size: 12px;
+  box-sizing: border-box;
+}
+
+.solicitud-admin-acciones textarea:focus {
+  border-color: #3463ab;
+}
+
+.solicitud-admin-acciones > div {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+.solicitud-btn-rechazar,
+.solicitud-btn-aprobar,
+.solicitud-btn-entregar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 10px 15px;
+  border: none;
+  border-radius: 8px;
+  color: #fff;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.solicitud-btn-rechazar {
+  background: #c84c4c;
+}
+
+.solicitud-btn-aprobar {
+  background: #4fad35;
+}
+
+.solicitud-btn-entregar {
+  background: #3463ab;
+}
+
+.solicitud-btn-rechazar:hover {
+  background: #ae3939;
+}
+
+.solicitud-btn-aprobar:hover {
+  background: #398c27;
+}
+
+.solicitud-btn-entregar:hover {
+  background: #284f8e;
+}
+
+.solicitud-btn-rechazar:disabled,
+.solicitud-btn-aprobar:disabled,
+.solicitud-btn-entregar:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.solicitud-entrega {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin-top: 18px;
+}
+
+.solicitud-entrega p {
+  margin: 0;
+  color: #66717b;
+  font-size: 12px;
+}
+
+.solicitud-entregada {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin-top: 18px;
+  padding: 12px;
+  border-radius: 8px;
+  background: #eaf7e7;
+  color: #398b2d;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.solicitudes-vacias,
+.solicitudes-cargando {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 55px 20px;
+  border: 1px dashed #dce4e9;
+  border-radius: 12px;
+  background: #fff;
+  color: #8b949d;
+}
+
+.solicitudes-vacias strong {
+  color: #3a4249;
+}
+
+.solicitudes-vacias span,
+.solicitudes-cargando span {
+  font-size: 13px;
+}
+
+.solicitudes-error {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px;
+  border-radius: 9px;
+  background: #fff0f0;
+  color: #bd4444;
+  font-size: 13px;
+}
+
+.solicitudes-error button {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: #3463ab;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+@media (max-width: 760px) {
+  .solicitudes-encabezado {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .solicitudes-resumen {
+    grid-template-columns: 1fr;
+  }
+
+  .solicitud-admin-card {
+    padding: 15px;
+  }
+
+  .solicitud-admin-top {
+    flex-direction: column;
+  }
+
+  .solicitud-admin-acciones > div {
+    flex-direction: column-reverse;
+  }
+
+  .solicitud-btn-rechazar,
+  .solicitud-btn-aprobar,
+  .solicitud-btn-entregar {
+    width: 100%;
+  }
+
+  .solicitud-entrega {
+    align-items: stretch;
+    flex-direction: column;
+  }
+}
+
+/* =====================================
+   SECCIONES DE SOLICITUDES
+===================================== */
+
+.solicitudes-seccion {
+  margin-top: 30px;
+}
+
+.solicitudes-seccion-titulo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 18px;
+}
+
+.solicitudes-seccion-titulo h2 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 7px 0;
+  color: #222224;
+  font-size: 20px;
+}
+
+.solicitudes-seccion-titulo h2 svg {
+  color: #3463ab;
+}
+
+.solicitudes-seccion-titulo p {
+  margin: 0;
+  color: #7b838b;
+  font-size: 13px;
+}
+
+.solicitudes-contador {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 34px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: #edf2fa;
+  color: #3463ab;
+  font-weight: 700;
+}
+
+/* =====================================
+   HISTORIAL RESUMIDO
+===================================== */
+
+.historial-solicitudes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.historial-solicitud-card {
+  display: grid;
+  grid-template-columns: minmax(180px, 1.3fr) minmax(150px, 1fr) auto auto;
+  align-items: center;
+  gap: 18px;
+  padding: 17px 19px;
+  border: 1px solid #e9edf1;
+  border-radius: 11px;
+  background: #fff;
+}
+
+.historial-solicitud-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.historial-solicitud-info strong {
+  color: #30343a;
+  font-size: 14px;
+}
+
+.historial-solicitud-info > span:last-child {
+  color: #818992;
+  font-size: 12px;
+}
+
+.historial-solicitud-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  color: #737c85;
+  font-size: 12px;
+}
+
+.historial-solicitud-acciones {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.historial-btn-ver {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 12px;
+  border: 1px solid #dce5f2;
+  border-radius: 7px;
+  background: #f3f7fd;
+  color: #3463ab;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.historial-btn-ver:hover {
+  background: #e7effa;
+}
+
+/* =====================================
+   MODAL HISTORIAL
+===================================== */
+
+.historial-modal-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 25, 35, 0.58);
+  overflow-y: auto;
+}
+
+.historial-modal {
+  width: 100%;
+  max-width: 900px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 25px;
+  border-radius: 13px;
+  background: #fff;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+.historial-modal-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 15px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.historial-modal-header h2 {
+  margin: 7px 0 5px;
+  color: #222224;
+  font-size: 21px;
+}
+
+.historial-modal-header p {
+  margin: 0;
+  color: #737c85;
+  font-size: 13px;
+}
+
+.historial-modal-cerrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: #f1f3f5;
+  color: #555;
+  cursor: pointer;
+}
+
+.historial-modal-datos {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+  padding: 17px;
+  margin-bottom: 22px;
+  border: 1px solid #edf0f2;
+  border-radius: 9px;
+  background: #fafbfc;
+}
+
+.historial-modal-datos div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.historial-modal-datos span {
+  color: #818992;
+  font-size: 11px;
+}
+
+.historial-modal-datos strong {
+  color: #333940;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
+.historial-modal-tabla h3 {
+  margin: 0 0 12px;
+  color: #333940;
+  font-size: 15px;
+}
+
+.historial-modal .solicitud-tabla-contenedor {
+  overflow-x: auto;
+}
+
+.historial-modal-observacion {
+  padding: 13px 15px;
+  margin-top: 16px;
+  border-radius: 8px;
+  background: #f3f7fd;
+  color: #3463ab;
+}
+
+.historial-modal-observacion.admin {
+  background: #fff4f1;
+  color: #b34a36;
+}
+
+.historial-modal-observacion strong {
+  font-size: 12px;
+}
+
+.historial-modal-observacion p {
+  margin: 6px 0 0;
+  color: #4d555d;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.historial-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 20px;
+  margin-top: 20px;
+  border-top: 1px solid #edf0f2;
+}
+
+.historial-modal-footer button {
+  padding: 10px 19px;
+  border: none;
+  border-radius: 7px;
+  background: #3463ab;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 850px) {
+  .historial-solicitud-card {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .historial-solicitud-acciones {
+    flex-wrap: wrap;
+  }
+
+  .historial-modal-datos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 550px) {
+  .historial-solicitud-card {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .historial-solicitud-acciones {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .historial-btn-ver,
+  .historial-solicitud-acciones button {
+    width: 100%;
+  }
+
+  .historial-modal-overlay {
+    padding: 9px;
+    align-items: flex-start;
+  }
+
+  .historial-modal {
+    padding: 17px;
+    max-height: 95vh;
+  }
+
+  .historial-modal-datos {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .solicitudes-seccion-titulo h2 {
+    font-size: 17px;
+  }
+}
+
+/* =====================================
+   FILTROS DEL HISTORIAL
+===================================== */
+
+.historial-filtros {
+  display: grid;
+  grid-template-columns: minmax(220px, 2fr) repeat(3, minmax(130px, 1fr)) auto;
+  align-items: end;
+  gap: 12px;
+  padding: 16px;
+  margin-bottom: 12px;
+  border: 1px solid #e9edf1;
+  border-radius: 10px;
+  background: #fff;
+}
+
+.historial-buscador {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  height: 40px;
+  padding: 0 11px;
+  border: 1px solid #dfe4e9;
+  border-radius: 7px;
+  color: #818992;
+}
+
+.historial-buscador input {
+  width: 100%;
+  min-width: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: #333;
+  font-size: 12px;
+}
+
+.historial-filtro-campo {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.historial-filtro-campo label {
+  color: #626b74;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.historial-filtro-campo input,
+.historial-filtro-campo select {
+  box-sizing: border-box;
+  width: 100%;
+  height: 40px;
+  padding: 0 9px;
+  border: 1px solid #dfe4e9;
+  border-radius: 7px;
+  outline: none;
+  background: #fff;
+  color: #444;
+  font-size: 12px;
+}
+
+.historial-filtro-campo input:focus,
+.historial-filtro-campo select:focus,
+.historial-buscador:focus-within {
+  border-color: #3463ab;
+}
+
+.historial-limpiar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #dfe4e9;
+  border-radius: 7px;
+  background: #f7f8fa;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.historial-limpiar:hover {
+  background: #edf0f3;
+}
+
+.historial-resultados {
+  margin: 0 0 13px;
+  color: #818992;
+  font-size: 12px;
+}
+
+@media (max-width: 1000px) {
+  .historial-filtros {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .historial-buscador {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (max-width: 550px) {
+  .historial-filtros {
+    grid-template-columns: 1fr;
+  }
+
+  .historial-buscador {
+    grid-column: auto;
+  }
+
+  .historial-limpiar {
+    width: 100%;
+  }
+}
+/* PAGINACIÓN DEL HISTORIAL */
+.solicitudes-paginacion {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+  padding: 18px 0;
+  margin-top: 10px;
+}
+
+.solicitudes-paginacion .paginacion-info {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  color: #555;
+  font-size: 13px;
+}
+
+.solicitudes-paginacion select {
+  padding: 7px 10px;
+  border: 1px solid #d9dfe7;
+  border-radius: 6px;
+  background: white;
+  color: #222224;
+  outline: none;
+}
+
+.solicitudes-paginacion .paginacion-derecha {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+
+.solicitudes-paginacion .paginacion-contador {
+  color: #666;
+  font-size: 13px;
+}
+
+.solicitudes-paginacion .paginacion-botones {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.solicitudes-paginacion .paginacion-botones button {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding: 8px 12px;
+  border: 1px solid #3463AB;
+  border-radius: 7px;
+  background: white;
+  color: #3463AB;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.solicitudes-paginacion .paginacion-botones button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.solicitudes-paginacion .pagina-numero {
+  color: #222224;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 650px) {
+  .solicitudes-paginacion {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .solicitudes-paginacion .paginacion-derecha {
+    width: 100%;
+    justify-content: space-between;
+  }
+}

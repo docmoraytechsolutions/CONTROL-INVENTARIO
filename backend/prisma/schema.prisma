@@ -23,6 +23,14 @@ enum RolUsuario {
   ADMIN
   ALMACEN
   CONSULTA
+  PERSONAL
+}
+
+enum EstadoSolicitud {
+  PENDIENTE
+  APROBADA
+  RECHAZADA
+  ENTREGADA
 }
 
 model Usuario {
@@ -30,9 +38,17 @@ model Usuario {
   nombre       String      @db.VarChar(120)
   usuario      String      @unique @db.VarChar(60)
   passwordHash String      @db.VarChar(255)
-  rol          RolUsuario  @default(ALMACEN)
+  rol          RolUsuario  @default(PERSONAL)
   activo       Boolean     @default(true)
+
+  personalId   Int?        @unique
+  personal     Personal?   @relation(fields: [personalId], references: [id], onDelete: Restrict)
+
   movimientos  Movimiento[]
+
+  solicitudes  Solicitud[] @relation("Solicitante")
+  atendidas    Solicitud[] @relation("AdministradorSolicitud")
+
   createdAt    DateTime    @default(now())
 }
 
@@ -43,7 +59,10 @@ model Personal {
   area           String?      @db.VarChar(100)
   cargo          String?      @db.VarChar(100)
   activo         Boolean      @default(true)
+
+  usuario        Usuario?
   movimientos    Movimiento[]
+
   createdAt      DateTime     @default(now())
 }
 
@@ -58,42 +77,85 @@ model Categoria {
 }
 
 model Producto {
-  id             Int             @id @default(autoincrement())
-  codigo         String          @unique @db.VarChar(50)
-  nombre         String          @db.VarChar(150)
-  descripcion    String?         @db.Text
-  unidad         String          @db.VarChar(30)
-  stockActual    Int             @default(0)
-  stockMinimo    Int             @default(0)
-  tipoInventario TipoInventario
-  categoriaId    Int
-  activo         Boolean         @default(true)
-  categoria      Categoria       @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
-  movimientos    Movimiento[]
-  createdAt      DateTime        @default(now())
-  updatedAt      DateTime        @updatedAt
+  id                Int             @id @default(autoincrement())
+  codigo            String          @unique @db.VarChar(50)
+  nombre            String          @db.VarChar(150)
+  descripcion       String?         @db.Text
+  unidad            String          @db.VarChar(30)
+  stockActual       Int             @default(0)
+  stockMinimo       Int             @default(0)
+  tipoInventario    TipoInventario
+  categoriaId       Int
+  activo            Boolean         @default(true)
+
+  categoria         Categoria       @relation(fields: [categoriaId], references: [id], onDelete: Restrict)
+  movimientos       Movimiento[]
+  detallesSolicitud DetalleSolicitud[]
+
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
 
   @@index([tipoInventario])
   @@index([categoriaId])
 }
 
 model Movimiento {
-  id             Int             @id @default(autoincrement())
-  tipo           TipoMovimiento
-  cantidad       Int
-  stockAnterior  Int
-  stockNuevo     Int
-  observacion    String?         @db.Text
-  documento      String?         @db.VarChar(100)
-  productoId     Int
-  personalId     Int?
-  usuarioId      Int
-  producto       Producto        @relation(fields: [productoId], references: [id], onDelete: Restrict)
-  personal       Personal?       @relation(fields: [personalId], references: [id], onDelete: Restrict)
-  usuario        Usuario         @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
-  createdAt      DateTime        @default(now())
+  id                  Int                @id @default(autoincrement())
+  tipo                TipoMovimiento
+  cantidad            Int
+  stockAnterior       Int
+  stockNuevo          Int
+  observacion         String?            @db.Text
+  documento           String?            @db.VarChar(100)
+
+  productoId          Int
+  personalId          Int?
+  usuarioId           Int
+  detalleSolicitudId  Int?               @unique
+
+  producto            Producto           @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  personal            Personal?          @relation(fields: [personalId], references: [id], onDelete: Restrict)
+  usuario             Usuario            @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  detalleSolicitud    DetalleSolicitud?  @relation(fields: [detalleSolicitudId], references: [id], onDelete: Restrict)
+
+  createdAt           DateTime           @default(now())
 
   @@index([productoId, createdAt])
   @@index([personalId])
   @@index([tipo])
+}
+
+model Solicitud {
+  id               Int              @id @default(autoincrement())
+  usuarioId        Int
+  administradorId  Int?
+  estado           EstadoSolicitud  @default(PENDIENTE)
+  observacion      String?          @db.Text
+  observacionAdmin String?          @db.Text
+
+  usuario          Usuario          @relation("Solicitante", fields: [usuarioId], references: [id], onDelete: Restrict)
+  administrador    Usuario?         @relation("AdministradorSolicitud", fields: [administradorId], references: [id], onDelete: Restrict)
+
+  detalles         DetalleSolicitud[]
+
+  createdAt        DateTime         @default(now())
+  updatedAt        DateTime         @updatedAt
+
+  @@index([usuarioId, estado])
+  @@index([estado, createdAt])
+}
+
+model DetalleSolicitud {
+  id                 Int        @id @default(autoincrement())
+  solicitudId        Int
+  productoId         Int
+  cantidadSolicitada Int
+  cantidadAprobada   Int?
+
+  solicitud          Solicitud  @relation(fields: [solicitudId], references: [id], onDelete: Restrict)
+  producto           Producto   @relation(fields: [productoId], references: [id], onDelete: Restrict)
+  movimiento         Movimiento?
+
+  @@index([solicitudId])
+  @@index([productoId])
 }

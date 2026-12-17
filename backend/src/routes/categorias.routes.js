@@ -1,10 +1,18 @@
 
 import { Router } from "express";
 import { prisma } from "../config/prisma.js";
+import {
+  authMiddleware,
+  requireRole,
+} from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
-router.get("/", async (req, res) => {
+// Todas las rutas requieren iniciar sesión
+router.use(authMiddleware);
+
+// ADMIN y PERSONAL pueden consultar categorías
+router.get("/", requireRole("ADMIN", "PERSONAL"), async (req, res) => {
   try {
     const { tipoInventario } = req.query;
 

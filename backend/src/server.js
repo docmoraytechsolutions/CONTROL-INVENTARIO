@@ -3,10 +3,13 @@ import "dotenv/config";
 import express from "express";
 import cors from "cors";
 import { prisma } from "./config/prisma.js";
+
 import productosRoutes from "./routes/productos.routes.js";
 import categoriasRoutes from "./routes/categorias.routes.js";
 import movimientosRoutes from "./routes/movimientos.routes.js";
 import personalRoutes from "./routes/personal.routes.js";
+import authRoutes from "./routes/auth.routes.js";
+import solicitudesRoutes from "./routes/solicitudes.routes.js";
 const app = express();
 
 app.use(cors({
@@ -14,10 +17,14 @@ app.use(cors({
 }));
 
 app.use(express.json());
+
+// RUTAS
+app.use("/api/auth", authRoutes);
 app.use("/api/productos", productosRoutes);
 app.use("/api/categorias", categoriasRoutes);
 app.use("/api/movimientos", movimientosRoutes);
 app.use("/api/personal", personalRoutes);
+app.use("/api/solicitudes", solicitudesRoutes);
 app.get("/", (req, res) => {
   res.json({
     mensaje: "API del Sistema de Control de Inventario funcionando"

@@ -1,0 +1,928 @@
+
+.mis-solicitudes {
+  width: 100%;
+  padding: 10px 4px 30px;
+  color: #222224;
+}
+
+.mis-solicitudes-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  margin-bottom: 25px;
+}
+
+.mis-solicitudes-header h1 {
+  margin: 8px 0;
+  font-size: 27px;
+  font-weight: 700;
+}
+
+.mis-solicitudes-header p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.btn-actualizar-solicitudes {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 16px;
+  border: 1px solid #e1e5e9;
+  border-radius: 9px;
+  background: white;
+  color: #3463ab;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-actualizar-solicitudes:hover {
+  background: #f2f6fc;
+}
+
+.btn-actualizar-solicitudes:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.alerta-solicitudes {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-bottom: 20px;
+  border-radius: 9px;
+  background: #fff1f0;
+  color: #c0392b;
+  font-size: 14px;
+}
+
+.solicitudes-vacio {
+  min-height: 260px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 30px;
+  border: 1px dashed #dce1e6;
+  border-radius: 12px;
+  background: white;
+  color: #8a929b;
+  text-align: center;
+}
+
+.solicitudes-vacio h3 {
+  margin: 0;
+  color: #333;
+  font-size: 17px;
+}
+
+.solicitudes-vacio p {
+  margin: 0;
+  font-size: 14px;
+}
+
+.icono-cargando {
+  animation: girar-solicitudes 1s linear infinite;
+}
+
+@keyframes girar-solicitudes {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.solicitudes-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.solicitud-card {
+  padding: 20px;
+  border: 1px solid #e8ebef;
+  border-radius: 12px;
+  background: white;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.035);
+}
+
+.solicitud-card-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 17px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.solicitud-numero {
+  color: #3463ab;
+  font-size: 13px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+}
+
+.solicitud-fecha {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 8px 0 0;
+  color: #858d96;
+  font-size: 12px;
+}
+
+.solicitud-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 11px;
+  border-radius: 20px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.solicitud-estado.pendiente {
+  background: #fff5df;
+  color: #a66b00;
+}
+
+.solicitud-estado.aprobada {
+  background: #eaf2ff;
+  color: #3463ab;
+}
+
+.solicitud-estado.rechazada {
+  background: #ffeded;
+  color: #c0392b;
+}
+
+.solicitud-estado.entregada {
+  background: #e9f7ed;
+  color: #278443;
+}
+
+.solicitud-observacion,
+.solicitud-respuesta-admin {
+  padding: 13px 15px;
+  margin-top: 15px;
+  border-radius: 8px;
+  background: #f7f8fa;
+  font-size: 13px;
+}
+
+.solicitud-observacion strong,
+.solicitud-respuesta-admin strong {
+  color: #454b52;
+}
+
+.solicitud-observacion p,
+.solicitud-respuesta-admin p {
+  margin: 6px 0 0;
+  color: #69727c;
+  line-height: 1.5;
+}
+
+.solicitud-productos {
+  margin-top: 20px;
+}
+
+.solicitud-productos h3 {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 13px;
+  font-size: 15px;
+}
+
+.solicitud-producto {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 20px;
+  padding: 14px 0;
+  border-top: 1px solid #edf0f2;
+}
+
+.solicitud-producto-info {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.solicitud-producto-info strong {
+  font-size: 14px;
+}
+
+.solicitud-producto-info span {
+  color: #858d96;
+  font-size: 12px;
+}
+
+.solicitud-cantidades {
+  display: flex;
+  gap: 25px;
+}
+
+.solicitud-cantidades div {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.solicitud-cantidades span {
+  color: #858d96;
+  font-size: 11px;
+}
+
+.solicitud-cantidades strong {
+  font-size: 16px;
+}
+
+.solicitud-administrador {
+  margin: 15px 0 0;
+  color: #777;
+  font-size: 12px;
+}
+
+.solicitud-entrega {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px;
+  margin-top: 15px;
+  border-radius: 8px;
+  background: #eaf7ed;
+  color: #278443;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+@media (max-width: 650px) {
+  .mis-solicitudes-header {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .solicitud-card {
+    padding: 15px;
+  }
+
+  .solicitud-producto {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .solicitud-cantidades {
+    width: 100%;
+    justify-content: flex-start;
+  }
+}
+
+/* =====================================
+   BOTÓN EDITAR SOLICITUD
+===================================== */
+
+.btn-editar-solicitud {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 18px;
+  padding: 11px 16px;
+  border: none;
+  border-radius: 8px;
+  background: #3463ab;
+  color: white;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.btn-editar-solicitud:hover {
+  background: #284f8b;
+}
+
+/* =====================================
+   MENSAJE DE ÉXITO
+===================================== */
+
+.solicitud-mensaje-exito {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 13px 15px;
+  margin-bottom: 20px;
+  border-radius: 9px;
+  background: #eaf7ed;
+  color: #278443;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* =====================================
+   VENTANA DEL EDITOR
+===================================== */
+
+.editor-solicitud-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  background: rgba(20, 25, 35, 0.55);
+  overflow-y: auto;
+}
+
+.editor-solicitud {
+  width: 100%;
+  max-width: 720px;
+  max-height: 92vh;
+  overflow-y: auto;
+  padding: 25px;
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: 0 15px 50px rgba(0, 0, 0, 0.2);
+}
+
+.editor-solicitud-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 15px;
+  padding-bottom: 18px;
+  margin-bottom: 20px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.editor-solicitud-header h2 {
+  margin: 7px 0;
+  color: #222224;
+  font-size: 21px;
+}
+
+.editor-solicitud-header p {
+  margin: 0;
+  color: #777;
+  font-size: 13px;
+}
+
+.editor-cerrar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 8px;
+  background: #f2f4f6;
+  color: #555;
+  cursor: pointer;
+}
+
+.editor-cerrar:hover {
+  background: #e6e9ed;
+}
+
+/* =====================================
+   SECCIONES DEL EDITOR
+===================================== */
+
+.editor-bloque {
+  margin-bottom: 23px;
+}
+
+.editor-bloque h3 {
+  margin: 0 0 13px;
+  color: #333;
+  font-size: 15px;
+}
+
+/* =====================================
+   BUSCADOR
+===================================== */
+
+.editor-busqueda {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 13px;
+  border: 1px solid #dfe4e9;
+  border-radius: 8px;
+  color: #777;
+}
+
+.editor-busqueda input {
+  width: 100%;
+  height: 42px;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+/* =====================================
+   PRODUCTOS DISPONIBLES
+===================================== */
+
+.editor-productos-disponibles {
+  max-height: 210px;
+  margin-top: 12px;
+  overflow-y: auto;
+  border: 1px solid #edf0f2;
+  border-radius: 9px;
+}
+
+.editor-producto-disponible {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 11px 13px;
+  border-bottom: 1px solid #edf0f2;
+}
+
+.editor-producto-disponible:last-child {
+  border-bottom: none;
+}
+
+.editor-producto-disponible div {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.editor-producto-disponible strong {
+  color: #333;
+  font-size: 13px;
+}
+
+.editor-producto-disponible span {
+  color: #858d96;
+  font-size: 11px;
+}
+
+.editor-producto-disponible button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex-shrink: 0;
+  border: none;
+  border-radius: 7px;
+  background: #eaf7ed;
+  color: #278443;
+  cursor: pointer;
+}
+
+/* =====================================
+   CARRITO DE PRODUCTOS
+===================================== */
+
+.editor-carrito {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.editor-carrito-item {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid #edf0f2;
+  border-radius: 9px;
+}
+
+.editor-carrito-info {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 5px;
+  min-width: 0;
+}
+
+.editor-carrito-info strong {
+  color: #333;
+  font-size: 13px;
+}
+
+.editor-carrito-info span {
+  color: #858d96;
+  font-size: 11px;
+}
+
+.editor-cantidad {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.editor-cantidad strong {
+  min-width: 20px;
+  text-align: center;
+  font-size: 14px;
+}
+
+.editor-cantidad button,
+.editor-eliminar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: none;
+  border-radius: 7px;
+  cursor: pointer;
+}
+
+.editor-cantidad button {
+  background: #edf4ff;
+  color: #3463ab;
+}
+
+.editor-cantidad button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.editor-eliminar {
+  flex-shrink: 0;
+  background: #fff0ef;
+  color: #c0392b;
+}
+
+/* =====================================
+   OBSERVACIÓN
+===================================== */
+
+.editor-bloque textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #dfe4e9;
+  border-radius: 8px;
+  outline: none;
+  resize: vertical;
+  font-family: inherit;
+  font-size: 13px;
+}
+
+.editor-bloque textarea:focus,
+.editor-busqueda:focus-within {
+  border-color: #3463ab;
+}
+
+/* =====================================
+   ACCIONES
+===================================== */
+
+.editor-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 15px;
+  border-top: 1px solid #edf0f2;
+}
+
+.editor-btn-cancelar,
+.editor-btn-enviar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 11px 17px;
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-btn-cancelar {
+  border: 1px solid #dfe4e9;
+  background: white;
+  color: #555;
+}
+
+.editor-btn-enviar {
+  border: none;
+  background: #4fad35;
+  color: white;
+}
+
+.editor-btn-enviar:hover {
+  background: #41942b;
+}
+
+.editor-btn-enviar:disabled,
+.editor-btn-cancelar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+/* =====================================
+   RESPONSIVE
+===================================== */
+
+@media (max-width: 600px) {
+  .editor-solicitud-overlay {
+    padding: 10px;
+    align-items: flex-start;
+  }
+
+  .editor-solicitud {
+    max-height: 95vh;
+    padding: 17px;
+  }
+
+  .editor-carrito-item {
+    flex-wrap: wrap;
+  }
+
+  .editor-acciones {
+    flex-direction: column-reverse;
+  }
+
+  .editor-btn-cancelar,
+  .editor-btn-enviar {
+    width: 100%;
+  }
+}
+.editor-tabs-inventario {
+  display: flex;
+  gap: 10px;
+  margin-bottom: 14px;
+  padding: 5px;
+  border-radius: 9px;
+  background: #f1f3f5;
+}
+
+.editor-tabs-inventario button {
+  flex: 1;
+  padding: 11px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #666;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.editor-tabs-inventario button.activo {
+  background: #fff;
+  color: #3463ab;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.08);
+}
+
+/* SECCIONES DE SOLICITUDES */
+.seccion-solicitudes-titulo {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+  margin: 25px 0 18px;
+  padding-bottom: 14px;
+  border-bottom: 1px solid #e5e7eb;
+}
+
+.seccion-solicitudes-titulo h2 {
+  margin: 0 0 5px;
+  font-size: 19px;
+  color: #222224;
+}
+
+.seccion-solicitudes-titulo p {
+  margin: 0;
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.seccion-solicitudes-titulo > span {
+  background: #eef2f7;
+  color: #3463ab;
+  border-radius: 20px;
+  padding: 6px 12px;
+  font-weight: 700;
+}
+
+/* FILTROS DEL HISTORIAL */
+.historial-personal-filtros {
+  display: flex;
+  align-items: end;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.historial-personal-busqueda {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex: 1 1 260px;
+  min-width: 200px;
+  padding: 0 12px;
+  height: 42px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  color: #6b7280;
+  background: white;
+}
+
+.historial-personal-busqueda input {
+  width: 100%;
+  border: none;
+  outline: none;
+  background: transparent;
+  font-size: 13px;
+}
+
+.historial-personal-filtros select,
+.historial-personal-fecha input {
+  height: 42px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  padding: 0 10px;
+  background: white;
+  color: #222224;
+  font-size: 13px;
+}
+
+.historial-personal-fecha {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.historial-personal-fecha label {
+  font-size: 12px;
+  color: #6b7280;
+}
+
+.historial-personal-limpiar {
+  height: 42px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 0 13px;
+  border: 1px solid #dfe3e8;
+  border-radius: 8px;
+  background: white;
+  color: #555;
+  cursor: pointer;
+}
+
+/* TARJETAS DEL HISTORIAL */
+.historial-personal-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.historial-personal-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 15px;
+  padding: 17px;
+  background: white;
+  border: 1px solid #e5e7eb;
+  border-radius: 10px;
+}
+
+.historial-personal-card > div:first-child {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.historial-personal-card strong {
+  color: #222224;
+  font-size: 14px;
+}
+
+.historial-personal-card p,
+.historial-personal-card > div:first-child span {
+  margin: 0;
+  color: #6b7280;
+  font-size: 12px;
+}
+
+.historial-personal-card > button:not(.btn-editar-solicitud) {
+  padding: 9px 14px;
+  border: 1px solid #3463ab;
+  border-radius: 7px;
+  background: white;
+  color: #3463ab;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.historial-personal-vacio {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 35px 15px;
+  color: #8b929c;
+  background: #fafbfc;
+  border: 1px dashed #d9dee5;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.historial-personal-vacio p {
+  margin: 0;
+  font-size: 13px;
+}
+
+/* MODAL DE DETALLES */
+.detalle-historial-personal {
+  width: min(900px, 95vw);
+  max-height: 90vh;
+  overflow-y: auto;
+  padding: 25px;
+  background: white;
+  border-radius: 14px;
+  box-shadow: 0 15px 45px rgba(0, 0, 0, 0.18);
+}
+
+.detalle-historial-estado {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin: 20px 0;
+}
+
+.detalle-historial-personal h3 {
+  margin: 20px 0 12px;
+  color: #222224;
+  font-size: 16px;
+}
+
+.detalle-historial-tabla {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.detalle-historial-tabla table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 650px;
+}
+
+.detalle-historial-tabla th,
+.detalle-historial-tabla td {
+  padding: 12px;
+  border-bottom: 1px solid #e5e7eb;
+  text-align: left;
+  font-size: 13px;
+}
+
+.detalle-historial-tabla th {
+  background: #f5f7f8;
+  color: #4b5563;
+  font-weight: 700;
+}
+
+@media (max-width: 650px) {
+  .historial-personal-filtros {
+    align-items: stretch;
+  }
+
+  .historial-personal-busqueda {
+    flex-basis: 100%;
+  }
+
+  .historial-personal-filtros select,
+  .historial-personal-fecha {
+    flex: 1 1 100%;
+  }
+
+  .historial-personal-fecha input {
+    width: 100%;
+  }
+
+  .historial-personal-card {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .detalle-historial-personal {
+    padding: 17px;
+  }
+}

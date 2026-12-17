@@ -478,3 +478,41 @@
   border-color: #4FAD35;
   box-shadow: 0 0 0 3px rgba(79, 173, 53, 0.12);
 }
+
+
+.personal-cuenta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+
+.personal-cuenta small {
+  color: #626b75;
+  font-size: 12px;
+}
+
+.personal-btn-cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 8px 11px;
+  border: 1px solid #dce8d8;
+  border-radius: 8px;
+  background: #f2f8ef;
+  color: #397f2b;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.personal-btn-cuenta:hover {
+  background: #e5f2df;
+}
+
+.personal-btn-cuenta:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}

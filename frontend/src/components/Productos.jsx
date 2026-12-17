@@ -98,17 +98,34 @@ function Productos({ inventario = "PAPELERÍA" }) {
   };
 
   // ABRIR NUEVO PRODUCTO
-  const abrirNuevo = () => {
-    setEditando(null);
+  const abrirNuevo = async () => {
+    try {
+      setCargando(true);
+      setError("");
 
-    setFormulario({
-      ...formularioInicial,
-      tipoInventario: tipoInventarioAPI,
-      categoriaId: categorias[0]?.id?.toString() || "",
-    });
+      const respuesta = await api.get("/productos/siguiente-codigo", {
+        params: { tipoInventario: tipoInventarioAPI },
+      });
 
-    setError("");
-    setModal(true);
+      setEditando(null);
+
+      setFormulario({
+        ...formularioInicial,
+        codigo: respuesta.data.codigo,
+        tipoInventario: tipoInventarioAPI,
+        categoriaId: categorias[0]?.id?.toString() || "",
+      });
+
+      setModal(true);
+    } catch (err) {
+      console.error(err);
+      setError(
+        err.response?.data?.mensaje ||
+        "No se pudo generar el código del producto."
+      );
+    } finally {
+      setCargando(false);
+    }
   };
 
   // GUARDAR PRODUCTO
@@ -354,10 +371,10 @@ function Productos({ inventario = "PAPELERÍA" }) {
             <tr>
               <th>{encabezadoOrden("CÓDIGO", "codigo")}</th>
               <th>{encabezadoOrden("PRODUCTO", "nombre")}</th>
-              <th>{encabezadoOrden("CATEGORÍA", "categoria")}</th>
+              {/* <th>{encabezadoOrden("CATEGORÍA", "categoria")}</th> */}
               <th>{encabezadoOrden("UNIDAD", "unidad")}</th>
               <th>{encabezadoOrden("STOCK ACTUAL", "stockActual")}</th>
-              <th>{encabezadoOrden("STOCK MÍNIMO", "stockMinimo")}</th>
+              {/*<th>{encabezadoOrden("STOCK MÍNIMO", "stockMinimo")}</th>*/}
               <th>{encabezadoOrden("ESTADO", "estado")}</th>
               <th>ACCIONES</th>
             </tr>
@@ -397,7 +414,7 @@ function Productos({ inventario = "PAPELERÍA" }) {
                     )}
                   </td>
 
-                  <td>{producto.categoria?.nombre || "—"}</td>
+                 {/* <td>{producto.categoria?.nombre || "—"}</td>*/}
 
                   <td>{producto.unidad}</td>
 
@@ -405,7 +422,7 @@ function Productos({ inventario = "PAPELERÍA" }) {
                     {producto.stockActual}
                   </td>
 
-                  <td>{producto.stockMinimo}</td>
+                  {/*<td>{producto.stockMinimo}</td>*/}
 
                   <td>
                     <span
@@ -529,11 +546,8 @@ function Productos({ inventario = "PAPELERÍA" }) {
                   <input
                     name="codigo"
                     value={formulario.codigo}
-                    onChange={cambiarCampo}
-                    placeholder="Ej. PAP-001"
-                    required
-                    maxLength={50}
-                    disabled={Boolean(editando)}
+                    placeholder="Código automático"
+                    readOnly
                   />
                 </label>
 

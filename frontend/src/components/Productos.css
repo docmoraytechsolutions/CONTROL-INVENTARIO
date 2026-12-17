@@ -450,3 +450,41 @@
     justify-content: space-between;
   }
 }
+
+/* AUMENTAR TAMAÑO DE LETRA DE LA TABLA */
+.productos-table th {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.productos-table td {
+  font-size: 16px;
+}
+
+.productos-table td strong {
+  font-size: 17px;
+  font-weight: 700;
+}
+
+.productos-table .codigo-cell {
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.productos-table .stock-cell {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.productos-table .producto-descripcion {
+  font-size: 14px;
+}
+
+.productos-table .stock-status {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.productos-table .tabla-orden-btn {
+  font-size: 15px;
+}

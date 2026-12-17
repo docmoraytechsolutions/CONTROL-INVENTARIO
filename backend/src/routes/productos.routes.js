@@ -1,11 +1,19 @@
 
 import { Router } from "express";
 import { prisma } from "../config/prisma.js";
+import {
+  authMiddleware,
+  requireRole,
+} from "../middlewares/auth.middleware.js";
 
 const router = Router();
 
+// TODAS LAS RUTAS REQUIEREN INICIAR SESIÓN
+router.use(authMiddleware);
+
 // LISTAR PRODUCTOS
-router.get("/", async (req, res) => {
+// ADMIN y PERSONAL pueden consultar
+router.get("/", requireRole("ADMIN", "PERSONAL"), async (req, res) => {
   try {
     const { tipoInventario, buscar } = req.query;
 
@@ -32,12 +40,46 @@ router.get("/", async (req, res) => {
     res.status(500).json({ mensaje: "Error al listar productos" });
   }
 });
+// OBTENER SIGUIENTE CÓDIGO DISPONIBLE
+router.get("/siguiente-codigo", requireRole("ADMIN"), async (req, res) => {
+  try {
+    const { tipoInventario } = req.query;
 
+    if (!["PAPELERIA", "CONSUMIBLES"].includes(tipoInventario)) {
+      return res.status(400).json({
+        mensaje: "Tipo de inventario inválido",
+      });
+    }
+
+    const prefijo = tipoInventario === "PAPELERIA" ? "PAP" : "CON";
+
+    const ultimoProducto = await prisma.producto.findFirst({
+      where: {
+        codigo: { startsWith: `${prefijo}-` },
+      },
+      orderBy: { codigo: "desc" },
+      select: { codigo: true },
+    });
+
+    const ultimoNumero = ultimoProducto
+      ? Number(ultimoProducto.codigo.split("-")[1])
+      : 0;
+
+    const codigo = `${prefijo}-${String(ultimoNumero + 1).padStart(3, "0")}`;
+
+    return res.json({ codigo });
+  } catch (error) {
+    console.error(error);
+    return res.status(500).json({
+      mensaje: "Error al generar el siguiente código",
+    });
+  }
+});
 // REGISTRAR PRODUCTO
-router.post("/", async (req, res) => {
+// SOLO ADMIN
+router.post("/", requireRole("ADMIN"), async (req, res) => {
   try {
     const {
-      codigo,
       nombre,
       descripcion,
       unidad,
@@ -47,8 +89,10 @@ router.post("/", async (req, res) => {
       categoriaId,
     } = req.body;
 
-    if (!codigo?.trim() || !nombre?.trim() || !unidad || !tipoInventario || !categoriaId) {
-      return res.status(400).json({ mensaje: "Completa los campos obligatorios" });
+    if (!nombre?.trim() || !unidad || !tipoInventario || !categoriaId) {
+      return res.status(400).json({
+        mensaje: "Completa los campos obligatorios",
+      });
     }
 
     const cantidadInicial = Number(stockActual);
@@ -58,7 +102,9 @@ router.post("/", async (req, res) => {
       !Number.isInteger(cantidadInicial) || cantidadInicial < 0 ||
       !Number.isInteger(cantidadMinima) || cantidadMinima < 0
     ) {
-      return res.status(400).json({ mensaje: "Los stocks deben ser números enteros mayores o iguales a cero" });
+      return res.status(400).json({
+        mensaje: "Los stocks deben ser números enteros mayores o iguales a cero",
+      });
     }
 
     if (!["PAPELERIA", "CONSUMIBLES"].includes(tipoInventario)) {
@@ -70,12 +116,35 @@ router.post("/", async (req, res) => {
     });
 
     if (!categoria || categoria.tipoInventario !== tipoInventario) {
-      return res.status(400).json({ mensaje: "La categoría no corresponde al inventario seleccionado" });
+      return res.status(400).json({
+        mensaje: "La categoría no corresponde al inventario seleccionado",
+      });
     }
+      // GENERAR CÓDIGO AUTOMÁTICO
+      const prefijo = tipoInventario === "PAPELERIA" ? "PAP" : "CON";
 
+      const ultimoProducto = await prisma.producto.findFirst({
+        where: {
+          codigo: {
+            startsWith: `${prefijo}-`,
+          },
+        },
+        orderBy: {
+          codigo: "desc",
+        },
+        select: {
+          codigo: true,
+        },
+      });
+
+      const ultimoNumero = ultimoProducto
+        ? Number(ultimoProducto.codigo.split("-")[1])
+        : 0;
+
+      const codigoGenerado = `${prefijo}-${String(ultimoNumero + 1).padStart(3, "0")}`;
     const producto = await prisma.producto.create({
       data: {
-        codigo: codigo.trim().toUpperCase(),
+        codigo: codigoGenerado,
         nombre: nombre.trim(),
         descripcion: descripcion?.trim() || null,
         unidad,
@@ -90,15 +159,19 @@ router.post("/", async (req, res) => {
     res.status(201).json(producto);
   } catch (error) {
     if (error.code === "P2002") {
-      return res.status(409).json({ mensaje: "Ya existe un producto con ese código" });
+      return res.status(409).json({
+        mensaje: "Ya existe un producto con ese código",
+      });
     }
 
     console.error(error);
     res.status(500).json({ mensaje: "Error al registrar producto" });
   }
 });
+
 // EDITAR PRODUCTO
-router.put("/:id", async (req, res) => {
+// SOLO ADMIN
+router.put("/:id", requireRole("ADMIN"), async (req, res) => {
   try {
     const id = Number(req.params.id);
 
@@ -172,7 +245,6 @@ router.put("/:id", async (req, res) => {
       mensaje: "Producto actualizado correctamente",
       producto,
     });
-
   } catch (error) {
     console.error("ERROR AL EDITAR PRODUCTO:", error);
 
@@ -189,8 +261,9 @@ router.put("/:id", async (req, res) => {
   }
 });
 
-// ELIMINAR PRODUCTO DEFINITIVAMENTE
-router.delete("/:id", async (req, res) => {
+// ELIMINAR PRODUCTO
+// SOLO ADMIN
+router.delete("/:id", requireRole("ADMIN"), async (req, res) => {
   try {
     const id = Number(req.params.id);
 
@@ -210,7 +283,6 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
-    // Verificar si tiene movimientos registrados
     const movimientos = await prisma.movimiento.count({
       where: { productoId: id },
     });
@@ -221,6 +293,17 @@ router.delete("/:id", async (req, res) => {
       });
     }
 
+    // Evitar eliminar productos que ya están en solicitudes
+    const solicitudes = await prisma.detalleSolicitud.count({
+      where: { productoId: id },
+    });
+
+    if (solicitudes > 0) {
+      return res.status(409).json({
+        mensaje: "No se puede eliminar: el producto tiene solicitudes registradas.",
+      });
+    }
+
     await prisma.producto.delete({
       where: { id },
     });
@@ -228,7 +311,6 @@ router.delete("/:id", async (req, res) => {
     return res.json({
       mensaje: "Producto eliminado definitivamente.",
     });
-
   } catch (error) {
     console.error("Error al eliminar producto:", error);
 

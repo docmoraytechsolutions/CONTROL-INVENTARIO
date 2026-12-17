@@ -46,7 +46,8 @@ export default function Movimientos() {
     documento: "",
     observacion: "",
   });
-
+// LISTA DE PRODUCTOS DEL MOVIMIENTO
+const [carrito, setCarrito] = useState([]);
   // CARGAR DATOS
   const cargarDatos = async () => {
     try {
@@ -98,6 +99,7 @@ export default function Movimientos() {
       documento: "",
       observacion: "",
     });
+    setCarrito([]);
   };
 
   // CAMBIAR CAMPOS
@@ -118,6 +120,7 @@ export default function Movimientos() {
       documento: "",
       observacion: "",
     });
+    setCarrito([]);
   };
 
   // PRODUCTO SELECCIONADO
@@ -153,53 +156,151 @@ export default function Movimientos() {
     setBusquedaProducto("");
     setModalProductos(true);
   };
+// AGREGAR PRODUCTO A LA LISTA
+const agregarProducto = () => {
+  if (!formulario.productoId) {
+    alert("Selecciona un producto.");
+    return;
+  }
 
-  // REGISTRAR MOVIMIENTO
-  const registrarMovimiento = async (e) => {
+  const cantidad = Number(formulario.cantidad);
+
+  if (!Number.isInteger(cantidad) || cantidad <= 0) {
+    alert("Ingresa una cantidad válida.");
+    return;
+  }
+
+  const producto = productos.find(
+    (p) => p.id === Number(formulario.productoId)
+  );
+
+  if (!producto) {
+    alert("Producto no encontrado.");
+    return;
+  }
+
+  const existente = carrito.find(
+    (item) => item.productoId === producto.id
+  );
+
+  const cantidadTotal = (existente?.cantidad || 0) + cantidad;
+
+  if (formulario.tipo === "SALIDA") {
+    if (cantidadTotal > Number(producto.stockActual)) {
+      alert(
+        `No puedes retirar ${cantidadTotal} unidades de ${producto.nombre}. Solo hay ${producto.stockActual} disponibles.`
+      );
+      return;
+    }
+  }
+
+  if (existente) {
+    setCarrito((actual) =>
+      actual.map((item) =>
+        item.productoId === producto.id
+          ? { ...item, cantidad: cantidadTotal }
+          : item
+      )
+    );
+  } else {
+    setCarrito((actual) => [
+      ...actual,
+      {
+        productoId: producto.id,
+        codigo: producto.codigo,
+        nombre: producto.nombre,
+        unidad: producto.unidad,
+        stockActual: producto.stockActual,
+        cantidad,
+      },
+    ]);
+  }
+
+  setFormulario((actual) => ({
+    ...actual,
+    productoId: "",
+    cantidad: "",
+  }));
+};
+// ELIMINAR PRODUCTO DE LA LISTA
+const eliminarProducto = (productoId) => {
+  setCarrito((actual) =>
+    actual.filter((item) => item.productoId !== productoId)
+  );
+};
+
+// CAMBIAR CANTIDAD DE UN PRODUCTO
+const cambiarCantidadProducto = (productoId, cantidad) => {
+  const nuevaCantidad = Number(cantidad);
+
+  if (!Number.isInteger(nuevaCantidad) || nuevaCantidad <= 0) {
+    return;
+  }
+
+  const producto = productos.find((p) => p.id === productoId);
+
+  if (
+    formulario.tipo === "SALIDA" &&
+    producto &&
+    nuevaCantidad > producto.stockActual
+  ) {
+    alert(`Stock insuficiente. Disponible: ${producto.stockActual}.`);
+    return;
+  }
+
+  setCarrito((actual) =>
+    actual.map((item) =>
+      item.productoId === productoId
+        ? { ...item, cantidad: nuevaCantidad }
+        : item
+    )
+  );
+};
+// REGISTRAR MOVIMIENTO
+const registrarMovimiento = async (e) => {
     e.preventDefault();
 
-    if (!formulario.productoId || !formulario.cantidad) {
-      alert("Selecciona un producto e ingresa una cantidad.");
+    if (carrito.length === 0) {
+      alert("Agrega al menos un producto a la lista.");
       return;
     }
 
     if (formulario.tipo === "SALIDA" && !formulario.personalId) {
-      alert("Selecciona la persona que recibirá el producto.");
+      alert("Selecciona la persona que recibirá los productos.");
       return;
     }
 
-    const cantidad = Number(formulario.cantidad);
+    // VALIDAR STOCK DE TODOS LOS PRODUCTOS
+    if (formulario.tipo === "SALIDA") {
+      for (const item of carrito) {
+        const producto = productos.find(
+          (p) => p.id === item.productoId
+        );
 
-    if (!Number.isInteger(cantidad) || cantidad <= 0) {
-      alert("La cantidad debe ser un número entero mayor que cero.");
-      return;
-    }
-
-    const producto = productos.find(
-      (p) => p.id === Number(formulario.productoId)
-    );
-
-    if (!producto) {
-      alert("El producto seleccionado no existe.");
-      return;
-    }
-
-    if (
-      formulario.tipo === "SALIDA" &&
-      cantidad > producto.stockActual
-    ) {
-      alert("No hay stock suficiente para realizar esta salida.");
-      return;
+        if (!producto || item.cantidad > producto.stockActual) {
+          alert(
+            `Stock insuficiente para ${item.nombre}. Disponible: ${producto?.stockActual ?? 0}.`
+          );
+          return;
+        }
+      }
     }
 
     const persona = personal.find(
       (p) => p.id === Number(formulario.personalId)
     );
 
+    const detalleProductos = carrito
+      .map(
+        (item) =>
+          `${item.nombre}: ${item.cantidad} ${item.unidad}`
+      )
+      .join("\n");
+
     const mensaje =
       formulario.tipo === "SALIDA"
-        ? `¿Confirmas entregar ${cantidad} unidades de "${producto.nombre}" a ${persona?.nombreCompleto}?`
-        : `¿Confirmas ingresar ${cantidad} unidades de "${producto.nombre}" al inventario?`;
+        ? `¿Confirmas entregar los siguientes productos a ${persona?.nombreCompleto}?\n\n${detalleProductos}`
+        : `¿Confirmas registrar la siguiente entrada?\n\n${detalleProductos}`;
 
     if (!window.confirm(mensaje)) return;
 
@@ -208,8 +309,10 @@ export default function Movimientos() {
 
       await api.post("/movimientos", {
         tipo: formulario.tipo,
-        productoId: Number(formulario.productoId),
-        cantidad,
+        items: carrito.map((item) => ({
+          productoId: item.productoId,
+          cantidad: item.cantidad,
+        })),
         personalId:
           formulario.tipo === "SALIDA"
             ? Number(formulario.personalId)
@@ -219,13 +322,12 @@ export default function Movimientos() {
             ? formulario.documento
             : null,
         observacion: formulario.observacion,
-        usuarioId: 1,
       });
 
       alert(
         formulario.tipo === "ENTRADA"
-          ? "Entrada registrada correctamente."
-          : "Salida registrada correctamente."
+          ? "Entradas registradas correctamente."
+          : "Entregas registradas correctamente."
       );
 
       setFormulario({
@@ -237,18 +339,21 @@ export default function Movimientos() {
         observacion: "",
       });
 
+      setCarrito([]);
+
       await cargarDatos();
     } catch (error) {
       console.error("Error al registrar movimiento:", error);
 
       alert(
         error.response?.data?.mensaje ||
-          "No se pudo registrar el movimiento."
+          "No se pudieron registrar los movimientos."
       );
     } finally {
       setGuardando(false);
     }
   };
+
 
   // FILTRAR HISTORIAL
   const movimientosFiltrados = movimientos.filter((movimiento) => {
@@ -415,20 +520,34 @@ export default function Movimientos() {
               )}
             </div>
 
-            {/* CANTIDAD */}
+            {/* CANTIDAD Y AGREGAR */}
             <div className="mov-campo">
               <label>Cantidad</label>
 
-              <input
-                type="number"
-                name="cantidad"
-                min="1"
-                step="1"
-                value={formulario.cantidad}
-                onChange={cambiarCampo}
-                placeholder="Ingresar cantidad"
-                required
-              />
+              <div className="mov-cantidad-agregar">
+                <input
+                  type="number"
+                  name="cantidad"
+                  min="1"
+                  max={
+                    formulario.tipo === "SALIDA"
+                      ? productoSeleccionado?.stockActual ?? 0
+                      : undefined
+                  }
+                  step="1"
+                  value={formulario.cantidad}
+                  onChange={cambiarCampo}
+                  placeholder="Ingresar cantidad"
+                />
+
+                <button
+                  type="button"
+                  onClick={agregarProducto}
+                  disabled={!formulario.productoId || !formulario.cantidad}
+                >
+                  Agregar
+                </button>
+              </div>
             </div>
 
             {/* PERSONAL */}
@@ -484,16 +603,79 @@ export default function Movimientos() {
             </div>
           </div>
 
+          {/* LISTA DE PRODUCTOS AGREGADOS */}
+          {carrito.length > 0 && (
+            <div className="mov-carrito">
+              <h4>Productos agregados ({carrito.length})</h4>
+
+              <div className="mov-carrito-tabla-contenedor">
+                <table className="mov-carrito-tabla">
+                  <thead>
+                    <tr>
+                      <th>Código</th>
+                      <th>Producto</th>
+                      <th>Stock disponible</th>
+                      <th>Cantidad</th>
+                      <th>Unidad</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+
+                  <tbody>
+                    {carrito.map((item) => (
+                      <tr key={item.productoId}>
+                        <td>{item.codigo}</td>
+                        <td>{item.nombre}</td>
+                        <td>{item.stockActual}</td>
+                        <td>
+                         <input
+                            type="number"
+                            min="1"
+                            max={
+                              formulario.tipo === "SALIDA"
+                                ? item.stockActual
+                                : undefined
+                            }
+                            step="1"
+                            value={item.cantidad}
+                            onChange={(e) =>
+                              cambiarCantidadProducto(
+                                item.productoId,
+                                e.target.value
+                              )
+                            }
+                          />
+                        </td>
+                        <td>{item.unidad}</td>
+                        <td>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              eliminarProducto(item.productoId)
+                            }
+                            title="Eliminar producto"
+                          >
+                            <X size={17} />
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
+
           {formulario.tipo === "SALIDA" && (
             <p className="mov-aviso">
               La entrega quedará registrada a nombre de la persona seleccionada.
             </p>
           )}
 
-          <button
+         <button
             type="submit"
             className="mov-btn-guardar"
-            disabled={guardando}
+            disabled={guardando || carrito.length === 0}
           >
             {guardando
               ? "Registrando..."
