@@ -359,29 +359,28 @@ router.put("/:id", requireRole("ADMIN"), async (req, res) => {
         nuevoStock = cantidad;
       }
 
-      let nuevoPersonalId = movimiento.personalId;
+      // PERSONAL SEGÚN EL TIPO DE MOVIMIENTO
+      let nuevoPersonalId = null;
 
-      if (req.body.personalId !== undefined) {
+      if (movimiento.tipo === "SALIDA") {
         nuevoPersonalId =
-          req.body.personalId === "" || req.body.personalId === null
-            ? null
+          req.body.personalId === undefined
+            ? movimiento.personalId
             : Number(req.body.personalId);
 
         if (
-          nuevoPersonalId !== null &&
-          (!Number.isInteger(nuevoPersonalId) || nuevoPersonalId <= 0)
+          !Number.isInteger(nuevoPersonalId) ||
+          nuevoPersonalId <= 0
         ) {
           throw new Error("PERSONAL_INVALIDO");
         }
 
-        if (nuevoPersonalId !== null) {
-          const personal = await tx.personal.findUnique({
-            where: { id: nuevoPersonalId },
-          });
+        const personal = await tx.personal.findUnique({
+          where: { id: nuevoPersonalId },
+        });
 
-          if (!personal || !personal.activo) {
-            throw new Error("PERSONAL_NO_ENCONTRADO");
-          }
+        if (!personal || !personal.activo) {
+          throw new Error("PERSONAL_NO_ENCONTRADO");
         }
       }
 
@@ -403,9 +402,13 @@ router.put("/:id", requireRole("ADMIN"), async (req, res) => {
               ? movimiento.observacion
               : req.body.observacion?.trim() || null,
           documento:
-            req.body.documento === undefined
-              ? movimiento.documento
-              : req.body.documento?.trim() || null,
+            movimiento.tipo === "ENTRADA"
+              ? (
+                  req.body.documento === undefined
+                    ? movimiento.documento
+                    : req.body.documento?.trim() || null
+                )
+              : null,
           personalId: nuevoPersonalId,
         },
         include: {

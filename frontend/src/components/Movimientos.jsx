@@ -417,13 +417,14 @@ const abrirEdicion = (movimiento) => {
     alert("Este movimiento pertenece a una solicitud y no se puede editar aquí.");
     return;
   }
-
   setMovimientoEditando(movimiento);
-
   setFormularioEdicion({
     cantidad: String(movimiento.cantidad),
     documento: movimiento.documento || "",
     observacion: movimiento.observacion || "",
+    personalId: movimiento.personalId
+      ? String(movimiento.personalId)
+      : "",
   });
 };
 
@@ -440,7 +441,14 @@ const guardarEdicion = async (e) => {
     alert("Ingresa una cantidad válida.");
     return;
   }
-
+  // VALIDAR PERSONA EN SALIDAS
+  if (
+    movimientoEditando.tipo === "SALIDA" &&
+    !formularioEdicion.personalId
+  ) {
+    alert("Selecciona la persona que recibió el producto.");
+    return;
+  }
   if (!window.confirm("¿Confirmas actualizar este movimiento y el stock del producto?")) {
     return;
   }
@@ -450,8 +458,15 @@ const guardarEdicion = async (e) => {
 
     await api.put(`/movimientos/${movimientoEditando.id}`, {
       cantidad,
-      documento: formularioEdicion.documento,
+      documento:
+        movimientoEditando.tipo === "ENTRADA"
+          ? formularioEdicion.documento
+          : null,
       observacion: formularioEdicion.observacion,
+      personalId:
+        movimientoEditando.tipo === "SALIDA"
+          ? Number(formularioEdicion.personalId)
+          : null,
     });
 
     alert("Movimiento actualizado y stock corregido correctamente.");
@@ -783,6 +798,7 @@ const eliminarMovimiento = async (movimiento) => {
                       {formulario.tipo === "SALIDA" && (
                         <td>
                           <select
+                            className="mov-select-personal"
                             value={item.personalId}
                             required
                             onChange={(e) =>
@@ -892,7 +908,7 @@ const eliminarMovimiento = async (movimiento) => {
                 <label>Cantidad</label>
                 <input
                   type="number"
-                  min={movimientoEditando.tipo === "AJUSTE" ? "0" : "1"}
+                  min="1"
                   step="1"
                   value={formularioEdicion.cantidad}
                   onChange={(e) =>
@@ -905,20 +921,55 @@ const eliminarMovimiento = async (movimiento) => {
                 />
               </div>
 
-              <div className="mov-campo">
-                <label>N.º de documento</label>
-                <input
-                  type="text"
-                  value={formularioEdicion.documento}
-                  onChange={(e) =>
-                    setFormularioEdicion((actual) => ({
-                      ...actual,
-                      documento: e.target.value,
-                    }))
-                  }
-                  placeholder="Factura, guía, etc."
-                />
-              </div>
+              {/* CAMPOS EXCLUSIVOS DE ENTRADA */}
+              {movimientoEditando.tipo === "ENTRADA" && (
+                <div className="mov-campo">
+                  <label>N.º de documento</label>
+                  <input
+                    type="text"
+                    value={formularioEdicion.documento}
+                    onChange={(e) =>
+                      setFormularioEdicion((actual) => ({
+                        ...actual,
+                        documento: e.target.value,
+                      }))
+                    }
+                    placeholder="Factura, guía, etc."
+                  />
+                </div>
+              )}
+
+              {/* CAMPO EXCLUSIVO DE SALIDA */}
+              {movimientoEditando.tipo === "SALIDA" && (
+                <div className="mov-campo">
+                  <label>Persona que recibe</label>
+                  <select
+                    className="mov-select-personal"
+                    value={formularioEdicion.personalId || ""}
+                    onChange={(e) =>
+                      setFormularioEdicion((actual) => ({
+                        ...actual,
+                        personalId: e.target.value,
+                      }))
+                    }
+                    required
+                  >
+                    <option value="">Seleccionar personal</option>
+
+                    {personal
+                      .filter(
+                        (persona) =>
+                          persona.activo !== false ||
+                          persona.id === Number(formularioEdicion.personalId)
+                      )
+                      .map((persona) => (
+                        <option key={persona.id} value={persona.id}>
+                          {persona.nombreCompleto}
+                        </option>
+                      ))}
+                  </select>
+                </div>
+              )}
 
               <div className="mov-campo">
                 <label>Observación</label>
