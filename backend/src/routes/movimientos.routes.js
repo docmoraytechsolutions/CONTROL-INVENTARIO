@@ -8,7 +8,6 @@ import {
 
 const router = Router();
 
-// Todas las rutas requieren iniciar sesión
 router.use(authMiddleware);
 
 // LISTAR MOVIMIENTOS
@@ -58,7 +57,6 @@ router.get("/", requireRole("ADMIN"), async (req, res) => {
   }
 });
 
-
 // REGISTRAR MOVIMIENTO
 // SOLO ADMIN
 router.post("/", requireRole("ADMIN"), async (req, res) => {
@@ -70,7 +68,6 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
       personalId,
     } = req.body;
 
-    // Permitir tanto la nueva lista como el formato anterior
     const items = Array.isArray(req.body.items)
       ? req.body.items
       : [{
@@ -112,7 +109,6 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
       });
     }
 
-    // VALIDAR PRODUCTOS Y CANTIDADES
     const itemsValidados = items.map((item) => ({
       productoId: Number(item.productoId),
       cantidad: Number(item.cantidad),
@@ -123,7 +119,7 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
         !Number.isInteger(item.productoId) ||
         item.productoId <= 0 ||
         !Number.isInteger(item.cantidad) ||
-        item.cantidad <= 0
+        (tipo === "AJUSTE" ? item.cantidad < 0 : item.cantidad <= 0)
     );
 
     if (itemsInvalidos) {
@@ -132,7 +128,6 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
       });
     }
 
-    // REGISTRAR TODOS LOS PRODUCTOS EN UNA SOLA TRANSACCIÓN
     const resultado = await prisma.$transaction(async (tx) => {
       const usuario = await tx.usuario.findUnique({
         where: { id: idUsuario },
@@ -172,9 +167,7 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
 
         if (tipo === "SALIDA") {
           if (item.cantidad > stockAnterior) {
-            throw new Error(
-              `STOCK_INSUFICIENTE:${producto.nombre}`
-            );
+            throw new Error(`STOCK_INSUFICIENTE:${producto.nombre}`);
           }
 
           stockNuevo = stockAnterior - item.cantidad;
@@ -232,7 +225,7 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
   } catch (error) {
     console.error("Error al registrar movimiento:", error);
 
-    if (error.message.startsWith("STOCK_INSUFICIENTE:")) {
+    if (error.message?.startsWith("STOCK_INSUFICIENTE:")) {
       const nombreProducto = error.message.split(":")[1];
 
       return res.status(400).json({
@@ -254,6 +247,288 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
 
     return res.status(500).json({
       mensaje: "Error al registrar los movimientos",
+    });
+  }
+});
+
+// EDITAR MOVIMIENTO
+// SOLO ADMIN
+router.put("/:id", requireRole("ADMIN"), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        mensaje: "Identificador de movimiento inválido",
+      });
+    }
+
+    const resultado = await prisma.$transaction(async (tx) => {
+      const movimiento = await tx.movimiento.findUnique({
+        where: { id },
+      });
+
+      if (!movimiento) {
+        throw new Error("MOVIMIENTO_NO_ENCONTRADO");
+      }
+
+      if (movimiento.detalleSolicitudId !== null) {
+        throw new Error("MOVIMIENTO_DE_SOLICITUD");
+      }
+
+      // Solo se puede editar el movimiento más reciente
+      // del producto para conservar la secuencia del stock.
+      const ultimoMovimiento = await tx.movimiento.findFirst({
+        where: {
+          productoId: movimiento.productoId,
+        },
+        orderBy: [
+          { createdAt: "desc" },
+          { id: "desc" },
+        ],
+      });
+
+      if (ultimoMovimiento?.id !== movimiento.id) {
+        throw new Error("MOVIMIENTO_NO_ES_ULTIMO");
+      }
+
+      const producto = await tx.producto.findUnique({
+        where: { id: movimiento.productoId },
+      });
+
+      if (!producto) {
+        throw new Error("PRODUCTO_NO_ENCONTRADO");
+      }
+
+      // Comprobar que el stock actual coincide con
+      // el stock que dejó registrado este movimiento.
+      if (producto.stockActual !== movimiento.stockNuevo) {
+        throw new Error("STOCK_MODIFICADO");
+      }
+
+      const cantidad =
+        req.body.cantidad === undefined
+          ? movimiento.cantidad
+          : Number(req.body.cantidad);
+
+      if (
+        !Number.isInteger(cantidad) ||
+        (movimiento.tipo === "AJUSTE" ? cantidad < 0 : cantidad <= 0)
+      ) {
+        throw new Error("CANTIDAD_INVALIDA");
+      }
+
+      let nuevoStock = movimiento.stockAnterior;
+
+      if (movimiento.tipo === "ENTRADA") {
+        nuevoStock += cantidad;
+      }
+
+      if (movimiento.tipo === "SALIDA") {
+        if (cantidad > movimiento.stockAnterior) {
+          throw new Error(`STOCK_INSUFICIENTE:${producto.nombre}`);
+        }
+
+        nuevoStock -= cantidad;
+      }
+
+      if (movimiento.tipo === "AJUSTE") {
+        nuevoStock = cantidad;
+      }
+
+      let nuevoPersonalId = movimiento.personalId;
+
+      if (req.body.personalId !== undefined) {
+        nuevoPersonalId =
+          req.body.personalId === "" || req.body.personalId === null
+            ? null
+            : Number(req.body.personalId);
+
+        if (
+          nuevoPersonalId !== null &&
+          (!Number.isInteger(nuevoPersonalId) || nuevoPersonalId <= 0)
+        ) {
+          throw new Error("PERSONAL_INVALIDO");
+        }
+
+        if (nuevoPersonalId !== null) {
+          const personal = await tx.personal.findUnique({
+            where: { id: nuevoPersonalId },
+          });
+
+          if (!personal || !personal.activo) {
+            throw new Error("PERSONAL_NO_ENCONTRADO");
+          }
+        }
+      }
+
+      await tx.producto.update({
+        where: { id: producto.id },
+        data: {
+          stockActual: nuevoStock,
+        },
+      });
+
+      return await tx.movimiento.update({
+        where: { id },
+        data: {
+          cantidad,
+          stockAnterior: movimiento.stockAnterior,
+          stockNuevo: nuevoStock,
+          observacion:
+            req.body.observacion === undefined
+              ? movimiento.observacion
+              : req.body.observacion?.trim() || null,
+          documento:
+            req.body.documento === undefined
+              ? movimiento.documento
+              : req.body.documento?.trim() || null,
+          personalId: nuevoPersonalId,
+        },
+        include: {
+          producto: true,
+          personal: true,
+          usuario: {
+            select: {
+              id: true,
+              nombre: true,
+              usuario: true,
+            },
+          },
+        },
+      });
+    }, {
+      maxWait: 10000,
+      timeout: 15000,
+    });
+
+    return res.json({
+      mensaje: "Movimiento actualizado correctamente",
+      movimiento: resultado,
+    });
+
+  } catch (error) {
+    console.error("Error al editar movimiento:", error);
+
+    const mensajes = {
+      MOVIMIENTO_NO_ENCONTRADO: "Movimiento no encontrado",
+      MOVIMIENTO_DE_SOLICITUD: "No se puede editar un movimiento generado por una solicitud",
+      MOVIMIENTO_NO_ES_ULTIMO: "No se puede editar este movimiento porque existen movimientos posteriores del mismo producto",
+      STOCK_MODIFICADO: "El stock actual no coincide con el historial. No se puede editar este movimiento",
+      PRODUCTO_NO_ENCONTRADO: "Producto no encontrado",
+      PERSONAL_NO_ENCONTRADO: "Personal no encontrado o inactivo",
+      PERSONAL_INVALIDO: "Personal inválido",
+      CANTIDAD_INVALIDA: "La cantidad ingresada no es válida",
+    };
+
+    if (error.message?.startsWith("STOCK_INSUFICIENTE:")) {
+      return res.status(400).json({
+        mensaje: `No hay stock suficiente para el producto: ${error.message.split(":")[1]}`,
+      });
+    }
+
+    if (mensajes[error.message]) {
+      return res.status(400).json({
+        mensaje: mensajes[error.message],
+      });
+    }
+
+    return res.status(500).json({
+      mensaje: "Error al actualizar el movimiento",
+    });
+  }
+});
+
+// ELIMINAR MOVIMIENTO
+// SOLO ADMIN
+router.delete("/:id", requireRole("ADMIN"), async (req, res) => {
+  try {
+    const id = Number(req.params.id);
+
+    if (!Number.isInteger(id) || id <= 0) {
+      return res.status(400).json({
+        mensaje: "Identificador de movimiento inválido",
+      });
+    }
+
+    await prisma.$transaction(async (tx) => {
+      const movimiento = await tx.movimiento.findUnique({
+        where: { id },
+      });
+
+      if (!movimiento) {
+        throw new Error("MOVIMIENTO_NO_ENCONTRADO");
+      }
+
+      if (movimiento.detalleSolicitudId !== null) {
+        throw new Error("MOVIMIENTO_DE_SOLICITUD");
+      }
+
+      const ultimoMovimiento = await tx.movimiento.findFirst({
+        where: {
+          productoId: movimiento.productoId,
+        },
+        orderBy: [
+          { createdAt: "desc" },
+          { id: "desc" },
+        ],
+      });
+
+      if (ultimoMovimiento?.id !== movimiento.id) {
+        throw new Error("MOVIMIENTO_NO_ES_ULTIMO");
+      }
+
+      const producto = await tx.producto.findUnique({
+        where: { id: movimiento.productoId },
+      });
+
+      if (!producto) {
+        throw new Error("PRODUCTO_NO_ENCONTRADO");
+      }
+
+      if (producto.stockActual !== movimiento.stockNuevo) {
+        throw new Error("STOCK_MODIFICADO");
+      }
+
+      // Revertir el stock al valor anterior al movimiento.
+      await tx.producto.update({
+        where: { id: producto.id },
+        data: {
+          stockActual: movimiento.stockAnterior,
+        },
+      });
+
+      await tx.movimiento.delete({
+        where: { id },
+      });
+    }, {
+      maxWait: 10000,
+      timeout: 15000,
+    });
+
+    return res.json({
+      mensaje: "Movimiento eliminado y stock actualizado correctamente",
+    });
+
+  } catch (error) {
+    console.error("Error al eliminar movimiento:", error);
+
+    const mensajes = {
+      MOVIMIENTO_NO_ENCONTRADO: "Movimiento no encontrado",
+      MOVIMIENTO_DE_SOLICITUD: "No se puede eliminar un movimiento generado por una solicitud",
+      MOVIMIENTO_NO_ES_ULTIMO: "No se puede eliminar este movimiento porque existen movimientos posteriores del mismo producto",
+      STOCK_MODIFICADO: "El stock actual no coincide con el historial. No se puede eliminar este movimiento",
+      PRODUCTO_NO_ENCONTRADO: "Producto no encontrado",
+    };
+
+    if (mensajes[error.message]) {
+      return res.status(400).json({
+        mensaje: mensajes[error.message],
+      });
+    }
+
+    return res.status(500).json({
+      mensaje: "Error al eliminar el movimiento",
     });
   }
 });

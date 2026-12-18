@@ -9,6 +9,8 @@ import {
   FileText,
   Package,
   ChevronRight,
+  Pencil,
+  Trash2,
   X,
 } from "lucide-react";
 
@@ -28,7 +30,12 @@ export default function Movimientos() {
 
   const [cargando, setCargando] = useState(false);
   const [guardando, setGuardando] = useState(false);
-
+  const [movimientoEditando, setMovimientoEditando] = useState(null);
+  const [formularioEdicion, setFormularioEdicion] = useState({
+    cantidad: "",
+    documento: "",
+    observacion: "",
+  });
   const [busqueda, setBusqueda] = useState("");
   const [filtroTipo, setFiltroTipo] = useState("TODOS");
   const [fechaDesde, setFechaDesde] = useState("");
@@ -353,7 +360,100 @@ const registrarMovimiento = async (e) => {
       setGuardando(false);
     }
   };
+// ABRIR EDICIÓN DE MOVIMIENTO
+const abrirEdicion = (movimiento) => {
+  if (movimiento.detalleSolicitudId) {
+    alert("Este movimiento pertenece a una solicitud y no se puede editar aquí.");
+    return;
+  }
 
+  setMovimientoEditando(movimiento);
+
+  setFormularioEdicion({
+    cantidad: String(movimiento.cantidad),
+    documento: movimiento.documento || "",
+    observacion: movimiento.observacion || "",
+  });
+};
+
+// GUARDAR EDICIÓN
+const guardarEdicion = async (e) => {
+  e.preventDefault();
+
+  const cantidad = Number(formularioEdicion.cantidad);
+
+  if (
+    !Number.isInteger(cantidad) ||
+    (movimientoEditando.tipo === "AJUSTE" ? cantidad < 0 : cantidad <= 0)
+  ) {
+    alert("Ingresa una cantidad válida.");
+    return;
+  }
+
+  if (!window.confirm("¿Confirmas actualizar este movimiento y el stock del producto?")) {
+    return;
+  }
+
+  try {
+    setGuardando(true);
+
+    await api.put(`/movimientos/${movimientoEditando.id}`, {
+      cantidad,
+      documento: formularioEdicion.documento,
+      observacion: formularioEdicion.observacion,
+    });
+
+    alert("Movimiento actualizado y stock corregido correctamente.");
+
+    setMovimientoEditando(null);
+
+    await cargarDatos();
+  } catch (error) {
+    console.error("Error al editar movimiento:", error);
+
+    alert(
+      error.response?.data?.mensaje ||
+      "No se pudo actualizar el movimiento."
+    );
+  } finally {
+    setGuardando(false);
+  }
+};
+
+// ELIMINAR MOVIMIENTO
+const eliminarMovimiento = async (movimiento) => {
+  if (movimiento.detalleSolicitudId) {
+    alert("Este movimiento pertenece a una solicitud y no se puede eliminar aquí.");
+    return;
+  }
+
+  const confirmar = window.confirm(
+    `¿Estás seguro de eliminar el movimiento de ${movimiento.producto?.nombre}?\n\n` +
+    `Cantidad: ${movimiento.cantidad}\n\n` +
+    "También se actualizará el stock del producto."
+  );
+
+  if (!confirmar) return;
+
+  try {
+    setGuardando(true);
+
+    await api.delete(`/movimientos/${movimiento.id}`);
+
+    alert("Movimiento eliminado y stock actualizado correctamente.");
+
+    await cargarDatos();
+  } catch (error) {
+    console.error("Error al eliminar movimiento:", error);
+
+    alert(
+      error.response?.data?.mensaje ||
+      "No se pudo eliminar el movimiento."
+    );
+  } finally {
+    setGuardando(false);
+  }
+};
 
   // FILTRAR HISTORIAL
   const movimientosFiltrados = movimientos.filter((movimiento) => {
@@ -366,9 +466,7 @@ const registrarMovimiento = async (e) => {
       movimiento.producto?.nombre?.toLowerCase().includes(texto) ||
       movimiento.producto?.codigo?.toLowerCase().includes(texto) ||
       movimiento.tipo?.toLowerCase().includes(texto) ||
-      movimiento.documento?.toLowerCase().includes(texto) ||
-      movimiento.personal?.nombreCompleto?.toLowerCase().includes(texto);
-
+      movimiento.documento?.toLowerCase().includes(texto);
     const fechaMovimiento = new Date(movimiento.createdAt);
 
     const fechaMovimientoDia = new Date(
@@ -685,7 +783,114 @@ const registrarMovimiento = async (e) => {
           </button>
         </form>
       </div>
+      {/* MODAL DE EDICIÓN DE MOVIMIENTO */}
+      {movimientoEditando && (
+        <div className="mov-modal-fondo">
+          <div className="mov-modal-productos mov-modal-edicion">
+            <div className="mov-modal-header">
+              <div>
+                <h3>Editar movimiento</h3>
+                <p>
+                  {movimientoEditando.producto?.nombre}
+                </p>
+              </div>
 
+              <button
+                type="button"
+                className="mov-modal-cerrar"
+                onClick={() => setMovimientoEditando(null)}
+                aria-label="Cerrar"
+              >
+                <X size={21} />
+              </button>
+            </div>
+
+            <form onSubmit={guardarEdicion} className="mov-edicion-form">
+              <div className="mov-campo">
+                <label>Tipo de movimiento</label>
+                <input
+                  type="text"
+                  value={movimientoEditando.tipo}
+                  disabled
+                />
+              </div>
+
+              <div className="mov-campo">
+                <label>Producto</label>
+                <input
+                  type="text"
+                  value={movimientoEditando.producto?.nombre || ""}
+                  disabled
+                />
+              </div>
+
+              <div className="mov-campo">
+                <label>Cantidad</label>
+                <input
+                  type="number"
+                  min={movimientoEditando.tipo === "AJUSTE" ? "0" : "1"}
+                  step="1"
+                  value={formularioEdicion.cantidad}
+                  onChange={(e) =>
+                    setFormularioEdicion((actual) => ({
+                      ...actual,
+                      cantidad: e.target.value,
+                    }))
+                  }
+                  required
+                />
+              </div>
+
+              <div className="mov-campo">
+                <label>N.º de documento</label>
+                <input
+                  type="text"
+                  value={formularioEdicion.documento}
+                  onChange={(e) =>
+                    setFormularioEdicion((actual) => ({
+                      ...actual,
+                      documento: e.target.value,
+                    }))
+                  }
+                  placeholder="Factura, guía, etc."
+                />
+              </div>
+
+              <div className="mov-campo">
+                <label>Observación</label>
+                <textarea
+                  value={formularioEdicion.observacion}
+                  onChange={(e) =>
+                    setFormularioEdicion((actual) => ({
+                      ...actual,
+                      observacion: e.target.value,
+                    }))
+                  }
+                  placeholder="Detalle del movimiento"
+                  rows="3"
+                />
+              </div>
+
+              <div className="mov-edicion-acciones">
+                <button
+                  type="button"
+                  onClick={() => setMovimientoEditando(null)}
+                  disabled={guardando}
+                >
+                  Cancelar
+                </button>
+
+                <button
+                  type="submit"
+                  disabled={guardando}
+                >
+                  {guardando ? "Guardando..." : "Guardar cambios"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
       {/* MODAL DE SELECCIÓN DE PRODUCTOS */}
       {modalProductos && (
         <div
@@ -867,7 +1072,7 @@ const registrarMovimiento = async (e) => {
 
             <input
               type="text"
-              placeholder="Buscar producto o persona..."
+              placeholder="Buscar producto o documento..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
             />
@@ -884,9 +1089,9 @@ const registrarMovimiento = async (e) => {
                 <th>Cantidad</th>
                 <th>Stock anterior</th>
                 <th>Stock nuevo</th>
-                <th>Persona que recibe</th>
                 <th>Documento</th>
                 <th>Registrado por</th>
+                <th>Acciones</th>
               </tr>
             </thead>
 
@@ -925,13 +1130,33 @@ const registrarMovimiento = async (e) => {
                     <td>{movimiento.stockAnterior}</td>
                     <td>{movimiento.stockNuevo}</td>
 
-                    <td>
-                      {movimiento.personal?.nombreCompleto || "—"}
-                    </td>
-
-                    <td>{movimiento.documento || "—"}</td>
+                   <td>{movimiento.documento || "—"}</td>
 
                     <td>{movimiento.usuario?.nombre || "—"}</td>
+
+                    <td>
+                      <div className="mov-acciones">
+                        <button
+                          type="button"
+                          className="mov-btn-editar"
+                          title="Editar movimiento"
+                          disabled={guardando || Boolean(movimiento.detalleSolicitudId)}
+                          onClick={() => abrirEdicion(movimiento)}
+                        >
+                          <Pencil size={16} />
+                        </button>
+
+                        <button
+                          type="button"
+                          className="mov-btn-eliminar"
+                          title="Eliminar movimiento"
+                          disabled={guardando || Boolean(movimiento.detalleSolicitudId)}
+                          onClick={() => eliminarMovimiento(movimiento)}
+                        >
+                          <Trash2 size={16} />
+                        </button>
+                      </div>
+                    </td>
                   </tr>
                 ))
               )}

@@ -836,3 +836,135 @@
 .mov-carrito-tabla td button:hover {
   background: #fbdada;
 }
+
+/* ACCIONES DEL HISTORIAL */
+.mov-acciones {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.mov-acciones button {
+  width: 33px;
+  height: 33px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #e1e5e9;
+  border-radius: 7px;
+  background: #fff;
+  cursor: pointer;
+  transition: 0.2s;
+}
+
+.mov-btn-editar {
+  color: #3463AB;
+}
+
+.mov-btn-editar:hover:not(:disabled) {
+  background: #edf3fc;
+  border-color: #3463AB;
+}
+
+.mov-btn-eliminar {
+  color: #d93636;
+}
+
+.mov-btn-eliminar:hover:not(:disabled) {
+  background: #feecec;
+  border-color: #d93636;
+}
+
+.mov-acciones button:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* MODAL DE EDICIÓN */
+.mov-modal-edicion {
+  max-width: 480px;
+}
+
+.mov-edicion-form {
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  overflow-y: auto;
+}
+
+.mov-edicion-form .mov-campo input,
+.mov-edicion-form .mov-campo textarea {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid #dce2e8;
+  border-radius: 7px;
+  background: #fff;
+  color: #333;
+  font-family: inherit;
+  font-size: 13px;
+  outline: none;
+}
+
+.mov-edicion-form .mov-campo input {
+  height: 40px;
+}
+
+.mov-edicion-form .mov-campo textarea {
+  resize: vertical;
+  min-height: 85px;
+}
+
+.mov-edicion-form .mov-campo input:focus,
+.mov-edicion-form .mov-campo textarea:focus {
+  border-color: #3463AB;
+  box-shadow: 0 0 0 2px rgba(52, 99, 171, 0.1);
+}
+
+.mov-edicion-form .mov-campo input:disabled {
+  background: #f5f7f8;
+  color: #777;
+}
+
+.mov-edicion-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  padding-top: 5px;
+}
+
+.mov-edicion-acciones button {
+  padding: 10px 17px;
+  border: 1px solid #ddd;
+  border-radius: 7px;
+  background: #fff;
+  color: #555;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.mov-edicion-acciones button:last-child {
+  border-color: #4FAD35;
+  background: #4FAD35;
+  color: #fff;
+}
+
+.mov-edicion-acciones button:last-child:hover:not(:disabled) {
+  background: #41952b;
+}
+
+.mov-edicion-acciones button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+@media (max-width: 600px) {
+  .mov-edicion-acciones {
+    flex-direction: column-reverse;
+  }
+
+  .mov-edicion-acciones button {
+    width: 100%;
+  }
+}
