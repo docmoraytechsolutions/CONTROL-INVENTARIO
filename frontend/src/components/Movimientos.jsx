@@ -164,6 +164,8 @@ const [carrito, setCarrito] = useState([]);
     setModalProductos(true);
   };
 // AGREGAR PRODUCTO A LA LISTA
+
+// AGREGAR PRODUCTO A LA LISTA
 const agregarProducto = () => {
   if (!formulario.productoId) {
     alert("Selecciona un producto.");
@@ -186,42 +188,38 @@ const agregarProducto = () => {
     return;
   }
 
-  const existente = carrito.find(
-    (item) => item.productoId === producto.id
-  );
+  // SUMAR LAS CANTIDADES DEL MISMO PRODUCTO
+  const cantidadExistente = carrito
+    .filter((item) => item.productoId === producto.id)
+    .reduce((total, item) => total + Number(item.cantidad), 0);
 
-  const cantidadTotal = (existente?.cantidad || 0) + cantidad;
+  const cantidadTotal = cantidadExistente + cantidad;
 
-  if (formulario.tipo === "SALIDA") {
-    if (cantidadTotal > Number(producto.stockActual)) {
-      alert(
-        `No puedes retirar ${cantidadTotal} unidades de ${producto.nombre}. Solo hay ${producto.stockActual} disponibles.`
-      );
-      return;
-    }
-  }
-
-  if (existente) {
-    setCarrito((actual) =>
-      actual.map((item) =>
-        item.productoId === producto.id
-          ? { ...item, cantidad: cantidadTotal }
-          : item
-      )
+  // VALIDAR STOCK TOTAL
+  if (
+    formulario.tipo === "SALIDA" &&
+    cantidadTotal > Number(producto.stockActual)
+  ) {
+    alert(
+      `No puedes retirar ${cantidadTotal} unidades de ${producto.nombre}. Solo hay ${producto.stockActual} disponibles.`
     );
-  } else {
-    setCarrito((actual) => [
-      ...actual,
-      {
-        productoId: producto.id,
-        codigo: producto.codigo,
-        nombre: producto.nombre,
-        unidad: producto.unidad,
-        stockActual: producto.stockActual,
-        cantidad,
-      },
-    ]);
+    return;
   }
+
+  // AGREGAR UNA FILA INDEPENDIENTE
+  setCarrito((actual) => [
+    ...actual,
+    {
+      lineaId: `${producto.id}-${Date.now()}-${Math.random()}`,
+      productoId: producto.id,
+      codigo: producto.codigo,
+      nombre: producto.nombre,
+      unidad: producto.unidad,
+      stockActual: producto.stockActual,
+      cantidad,
+      personalId: "",
+    },
+  ]);
 
   setFormulario((actual) => ({
     ...actual,
@@ -229,41 +227,67 @@ const agregarProducto = () => {
     cantidad: "",
   }));
 };
-// ELIMINAR PRODUCTO DE LA LISTA
-const eliminarProducto = (productoId) => {
+
+
+// ELIMINAR UNA FILA DEL CARRITO
+const eliminarProducto = (lineaId) => {
   setCarrito((actual) =>
-    actual.filter((item) => item.productoId !== productoId)
+    actual.filter((item) => item.lineaId !== lineaId)
   );
 };
 
-// CAMBIAR CANTIDAD DE UN PRODUCTO
-const cambiarCantidadProducto = (productoId, cantidad) => {
+// CAMBIAR CANTIDAD DE UNA FILA
+const cambiarCantidadProducto = (lineaId, cantidad) => {
   const nuevaCantidad = Number(cantidad);
 
   if (!Number.isInteger(nuevaCantidad) || nuevaCantidad <= 0) {
     return;
   }
 
-  const producto = productos.find((p) => p.id === productoId);
+  const itemActual = carrito.find(
+    (item) => item.lineaId === lineaId
+  );
 
+  if (!itemActual) return;
+
+  const producto = productos.find(
+    (p) => p.id === itemActual.productoId
+  );
+
+  // SUMAR LAS DEMÁS FILAS DEL MISMO PRODUCTO
+  const otrasCantidades = carrito
+    .filter(
+      (item) =>
+        item.productoId === itemActual.productoId &&
+        item.lineaId !== lineaId
+    )
+    .reduce((total, item) => total + Number(item.cantidad), 0);
+
+  const cantidadTotal = otrasCantidades + nuevaCantidad;
+
+  // VALIDAR STOCK TOTAL
   if (
     formulario.tipo === "SALIDA" &&
     producto &&
-    nuevaCantidad > producto.stockActual
+    cantidadTotal > Number(producto.stockActual)
   ) {
-    alert(`Stock insuficiente. Disponible: ${producto.stockActual}.`);
+    alert(
+      `Stock insuficiente para ${producto.nombre}. Disponible: ${producto.stockActual}. Ya tienes ${otrasCantidades} unidades asignadas en otras filas.`
+    );
     return;
   }
 
   setCarrito((actual) =>
     actual.map((item) =>
-      item.productoId === productoId
+      item.lineaId === lineaId
         ? { ...item, cantidad: nuevaCantidad }
         : item
     )
   );
 };
+
 // REGISTRAR MOVIMIENTO
+
 const registrarMovimiento = async (e) => {
     e.preventDefault();
 
@@ -272,41 +296,65 @@ const registrarMovimiento = async (e) => {
       return;
     }
 
-    if (formulario.tipo === "SALIDA" && !formulario.personalId) {
-      alert("Selecciona la persona que recibirá los productos.");
-      return;
+    // VALIDAR QUE CADA FILA TENGA DESTINATARIO
+    if (formulario.tipo === "SALIDA") {
+      const filaSinPersonal = carrito.find(
+        (item) => !item.personalId
+      );
+
+      if (filaSinPersonal) {
+        alert(
+          `Selecciona quién recibirá el producto: ${filaSinPersonal.nombre}.`
+        );
+        return;
+      }
     }
 
-    // VALIDAR STOCK DE TODOS LOS PRODUCTOS
+    // VALIDAR STOCK TOTAL POR PRODUCTO
     if (formulario.tipo === "SALIDA") {
-      for (const item of carrito) {
+      const cantidadesPorProducto = {};
+
+      carrito.forEach((item) => {
+        cantidadesPorProducto[item.productoId] =
+          (cantidadesPorProducto[item.productoId] || 0) +
+          Number(item.cantidad);
+      });
+
+      for (const [productoId, cantidadTotal] of Object.entries(
+        cantidadesPorProducto
+      )) {
         const producto = productos.find(
-          (p) => p.id === item.productoId
+          (p) => p.id === Number(productoId)
         );
 
-        if (!producto || item.cantidad > producto.stockActual) {
+        if (
+          !producto ||
+          cantidadTotal > Number(producto.stockActual)
+        ) {
           alert(
-            `Stock insuficiente para ${item.nombre}. Disponible: ${producto?.stockActual ?? 0}.`
+            `Stock insuficiente para ${producto?.nombre || "el producto"}. Disponible: ${producto?.stockActual ?? 0}. Solicitado: ${cantidadTotal}.`
           );
           return;
         }
       }
     }
 
-    const persona = personal.find(
-      (p) => p.id === Number(formulario.personalId)
-    );
-
+    // DETALLE PARA CONFIRMAR
     const detalleProductos = carrito
-      .map(
-        (item) =>
-          `${item.nombre}: ${item.cantidad} ${item.unidad}`
-      )
+      .map((item) => {
+        const persona = personal.find(
+          (p) => p.id === Number(item.personalId)
+        );
+
+        return formulario.tipo === "SALIDA"
+          ? `${item.nombre}: ${item.cantidad} ${item.unidad} → ${persona?.nombreCompleto || "Sin asignar"}`
+          : `${item.nombre}: ${item.cantidad} ${item.unidad}`;
+      })
       .join("\n");
 
     const mensaje =
       formulario.tipo === "SALIDA"
-        ? `¿Confirmas entregar los siguientes productos a ${persona?.nombreCompleto}?\n\n${detalleProductos}`
+        ? `¿Confirmas registrar estas entregas?\n\n${detalleProductos}`
         : `¿Confirmas registrar la siguiente entrada?\n\n${detalleProductos}`;
 
     if (!window.confirm(mensaje)) return;
@@ -316,18 +364,21 @@ const registrarMovimiento = async (e) => {
 
       await api.post("/movimientos", {
         tipo: formulario.tipo,
+
         items: carrito.map((item) => ({
           productoId: item.productoId,
-          cantidad: item.cantidad,
+          cantidad: Number(item.cantidad),
+          personalId:
+            formulario.tipo === "SALIDA"
+              ? Number(item.personalId)
+              : null,
         })),
-        personalId:
-          formulario.tipo === "SALIDA"
-            ? Number(formulario.personalId)
-            : null,
+
         documento:
           formulario.tipo === "ENTRADA"
             ? formulario.documento
             : null,
+
         observacion: formulario.observacion,
       });
 
@@ -354,7 +405,7 @@ const registrarMovimiento = async (e) => {
 
       alert(
         error.response?.data?.mensaje ||
-          "No se pudieron registrar los movimientos."
+        "No se pudieron registrar los movimientos."
       );
     } finally {
       setGuardando(false);
@@ -466,7 +517,8 @@ const eliminarMovimiento = async (movimiento) => {
       movimiento.producto?.nombre?.toLowerCase().includes(texto) ||
       movimiento.producto?.codigo?.toLowerCase().includes(texto) ||
       movimiento.tipo?.toLowerCase().includes(texto) ||
-      movimiento.documento?.toLowerCase().includes(texto);
+      movimiento.documento?.toLowerCase().includes(texto) ||
+      movimiento.personal?.nombreCompleto?.toLowerCase().includes(texto);
     const fechaMovimiento = new Date(movimiento.createdAt);
 
     const fechaMovimientoDia = new Date(
@@ -648,30 +700,6 @@ const eliminarMovimiento = async (movimiento) => {
               </div>
             </div>
 
-            {/* PERSONAL */}
-            {formulario.tipo === "SALIDA" && (
-              <div className="mov-campo">
-                <label>Persona que recibe</label>
-
-                <select
-                  name="personalId"
-                  value={formulario.personalId}
-                  onChange={cambiarCampo}
-                  required
-                >
-                  <option value="">Seleccionar personal</option>
-
-                  {personal
-                    .filter((persona) => persona.activo !== false)
-                    .map((persona) => (
-                      <option key={persona.id} value={persona.id}>
-                        {persona.codigo} - {persona.nombreCompleto}
-                      </option>
-                    ))}
-                </select>
-              </div>
-            )}
-
             {/* DOCUMENTO */}
             {formulario.tipo === "ENTRADA" && (
               <div className="mov-campo">
@@ -709,64 +737,100 @@ const eliminarMovimiento = async (movimiento) => {
               <div className="mov-carrito-tabla-contenedor">
                 <table className="mov-carrito-tabla">
                   <thead>
-                    <tr>
-                      <th>Código</th>
-                      <th>Producto</th>
-                      <th>Stock disponible</th>
-                      <th>Cantidad</th>
-                      <th>Unidad</th>
-                      <th>Acción</th>
-                    </tr>
-                  </thead>
+                  <tr>
+                    <th>Código</th>
+                    <th>Producto</th>
+                    <th>Stock disponible</th>
+                    <th>Cantidad</th>
+                    <th>Unidad</th>
+                    {formulario.tipo === "SALIDA" && (
+                      <th>Persona que recibe</th>
+                    )}
+                    <th>Acción</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {carrito.map((item) => (
+                    <tr key={item.lineaId}>
+                      <td>{item.codigo}</td>
 
-                  <tbody>
-                    {carrito.map((item) => (
-                      <tr key={item.productoId}>
-                        <td>{item.codigo}</td>
-                        <td>{item.nombre}</td>
-                        <td>{item.stockActual}</td>
+                      <td>{item.nombre}</td>
+
+                      <td>{item.stockActual}</td>
+
+                      <td>
+                        <input
+                          type="number"
+                          min="1"
+                          max={
+                            formulario.tipo === "SALIDA"
+                              ? item.stockActual
+                              : undefined
+                          }
+                          step="1"
+                          value={item.cantidad}
+                          onChange={(e) =>
+                            cambiarCantidadProducto(
+                              item.lineaId,
+                              e.target.value
+                            )
+                          }
+                        />
+                      </td>
+
+                      <td>{item.unidad}</td>
+
+                      {formulario.tipo === "SALIDA" && (
                         <td>
-                         <input
-                            type="number"
-                            min="1"
-                            max={
-                              formulario.tipo === "SALIDA"
-                                ? item.stockActual
-                                : undefined
-                            }
-                            step="1"
-                            value={item.cantidad}
+                          <select
+                            value={item.personalId}
+                            required
                             onChange={(e) =>
-                              cambiarCantidadProducto(
-                                item.productoId,
-                                e.target.value
+                              setCarrito((actual) =>
+                                actual.map((fila) =>
+                                  fila.lineaId === item.lineaId
+                                    ? {
+                                        ...fila,
+                                        personalId: e.target.value,
+                                      }
+                                    : fila
+                                )
                               )
                             }
-                          />
-                        </td>
-                        <td>{item.unidad}</td>
-                        <td>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              eliminarProducto(item.productoId)
-                            }
-                            title="Eliminar producto"
                           >
-                            <X size={17} />
-                          </button>
+                            <option value="">Seleccionar personal</option>
+
+                            {personal
+                              .filter((persona) => persona.activo !== false)
+                              .map((persona) => (
+                                <option key={persona.id} value={persona.id}>
+                                  {persona.nombreCompleto}
+                                </option>
+                              ))}
+                          </select>
                         </td>
-                      </tr>
-                    ))}
-                  </tbody>
+                      )}
+
+                      <td>
+                        <button
+                          type="button"
+                          onClick={() => eliminarProducto(item.lineaId)}
+                          title="Eliminar producto"
+                        >
+                          <X size={17} />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
                 </table>
               </div>
             </div>
           )}
 
           {formulario.tipo === "SALIDA" && (
-            <p className="mov-aviso">
-              La entrega quedará registrada a nombre de la persona seleccionada.
+           <p className="mov-aviso">
+              Asigna una persona a cada producto antes de registrar la salida.
             </p>
           )}
 
@@ -1072,7 +1136,7 @@ const eliminarMovimiento = async (movimiento) => {
 
             <input
               type="text"
-              placeholder="Buscar producto o documento..."
+              placeholder="Buscar producto, persona o documento..."
               value={busqueda}
               onChange={(e) => setBusqueda(e.target.value)}
             />
@@ -1089,6 +1153,7 @@ const eliminarMovimiento = async (movimiento) => {
                 <th>Cantidad</th>
                 <th>Stock anterior</th>
                 <th>Stock nuevo</th>
+                <th>Persona que recibe</th>
                 <th>Documento</th>
                 <th>Registrado por</th>
                 <th>Acciones</th>
@@ -1098,13 +1163,13 @@ const eliminarMovimiento = async (movimiento) => {
             <tbody>
               {cargando ? (
                 <tr>
-                  <td colSpan="9" className="mov-vacio">
+                  <td colSpan="10" className="mov-vacio">
                     Cargando movimientos...
                   </td>
                 </tr>
               ) : movimientosFiltrados.length === 0 ? (
                 <tr>
-                  <td colSpan="9" className="mov-vacio">
+                  <td colSpan="10" className="mov-vacio">
                     No hay movimientos registrados en este inventario.
                   </td>
                 </tr>
@@ -1129,11 +1194,11 @@ const eliminarMovimiento = async (movimiento) => {
                     <td>{movimiento.cantidad}</td>
                     <td>{movimiento.stockAnterior}</td>
                     <td>{movimiento.stockNuevo}</td>
-
-                   <td>{movimiento.documento || "—"}</td>
-
+                    <td>
+                      {movimiento.personal?.nombreCompleto || "—"}
+                    </td>
+                    <td>{movimiento.documento || "—"}</td>
                     <td>{movimiento.usuario?.nombre || "—"}</td>
-
                     <td>
                       <div className="mov-acciones">
                         <button

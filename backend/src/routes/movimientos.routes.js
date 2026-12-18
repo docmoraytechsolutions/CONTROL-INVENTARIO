@@ -73,14 +73,10 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
       : [{
           productoId: req.body.productoId,
           cantidad: req.body.cantidad,
+          personalId,
         }];
 
     const idUsuario = Number(req.usuario.id);
-
-    const idPersonal =
-      personalId === "" || personalId === null || personalId === undefined
-        ? null
-        : Number(personalId);
 
     if (!["ENTRADA", "SALIDA", "AJUSTE"].includes(tipo)) {
       return res.status(400).json({
@@ -100,31 +96,52 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
       });
     }
 
-    if (
-      idPersonal !== null &&
-      (!Number.isInteger(idPersonal) || idPersonal <= 0)
-    ) {
-      return res.status(400).json({
-        mensaje: "Personal inválido",
-      });
-    }
+    // VALIDAR CADA PRODUCTO Y SU DESTINATARIO
+    const itemsValidados = items.map((item) => {
+      const idPersonal =
+        item.personalId === "" ||
+        item.personalId === null ||
+        item.personalId === undefined
+          ? null
+          : Number(item.personalId);
 
-    const itemsValidados = items.map((item) => ({
-      productoId: Number(item.productoId),
-      cantidad: Number(item.cantidad),
-    }));
+      return {
+        productoId: Number(item.productoId),
+        cantidad: Number(item.cantidad),
+        personalId: idPersonal,
+      };
+    });
 
     const itemsInvalidos = itemsValidados.some(
       (item) =>
         !Number.isInteger(item.productoId) ||
         item.productoId <= 0 ||
         !Number.isInteger(item.cantidad) ||
-        (tipo === "AJUSTE" ? item.cantidad < 0 : item.cantidad <= 0)
+        (tipo === "AJUSTE"
+          ? item.cantidad < 0
+          : item.cantidad <= 0) ||
+        (
+          item.personalId !== null &&
+          (
+            !Number.isInteger(item.personalId) ||
+            item.personalId <= 0
+          )
+        )
     );
 
     if (itemsInvalidos) {
       return res.status(400).json({
         mensaje: "Verifica los productos y sus cantidades",
+      });
+    }
+
+    // TODA SALIDA DEBE TENER UN DESTINATARIO POR PRODUCTO
+    if (
+      tipo === "SALIDA" &&
+      itemsValidados.some((item) => item.personalId === null)
+    ) {
+      return res.status(400).json({
+        mensaje: "Debes seleccionar una persona para cada producto de la salida",
       });
     }
 
@@ -137,19 +154,20 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
         throw new Error("USUARIO_NO_ENCONTRADO");
       }
 
-      if (idPersonal !== null) {
-        const personal = await tx.personal.findUnique({
-          where: { id: idPersonal },
-        });
-
-        if (!personal || !personal.activo) {
-          throw new Error("PERSONAL_NO_ENCONTRADO");
-        }
-      }
-
       const movimientos = [];
 
       for (const item of itemsValidados) {
+        // VALIDAR DESTINATARIO DE ESTA FILA
+        if (item.personalId !== null) {
+          const personal = await tx.personal.findUnique({
+            where: { id: item.personalId },
+          });
+
+          if (!personal || !personal.activo) {
+            throw new Error("PERSONAL_NO_ENCONTRADO");
+          }
+        }
+
         const producto = await tx.producto.findUnique({
           where: { id: item.productoId },
         });
@@ -179,9 +197,12 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
 
         await tx.producto.update({
           where: { id: item.productoId },
-          data: { stockActual: stockNuevo },
+          data: {
+            stockActual: stockNuevo,
+          },
         });
 
+        // GUARDAR EL DESTINATARIO DE ESTA FILA
         const movimiento = await tx.movimiento.create({
           data: {
             tipo,
@@ -191,7 +212,8 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
             observacion: observacion?.trim() || null,
             documento: documento?.trim() || null,
             productoId: item.productoId,
-            personalId: idPersonal,
+            personalId:
+              tipo === "SALIDA" ? item.personalId : null,
             usuarioId: idUsuario,
           },
           include: {
@@ -250,6 +272,7 @@ router.post("/", requireRole("ADMIN"), async (req, res) => {
     });
   }
 });
+
 
 // EDITAR MOVIMIENTO
 // SOLO ADMIN
