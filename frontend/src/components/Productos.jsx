@@ -594,7 +594,6 @@ function Productos({ inventario = "PAPELERÍA" }) {
                     onChange={cambiarCampo}
                     required
                   >
-                    <option value="UNIDAD">Unidad</option>
                     <option value="UNID">UNID</option>
                     <option value="PAQ">PAQ</option>
                     <option value="CAJA">CAJA</option>
