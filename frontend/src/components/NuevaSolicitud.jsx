@@ -3,8 +3,6 @@ import { useEffect, useState } from "react";
 import {
   Search,
   ShoppingCart,
-  Plus,
-  Minus,
   Trash2,
   Send,
   Package,
@@ -19,6 +17,7 @@ function NuevaSolicitud() {
   const [busqueda, setBusqueda] = useState("");
   const [carrito, setCarrito] = useState([]);
   const [observacion, setObservacion] = useState("");
+  const [cantidades, setCantidades] = useState({});
   const [cargando, setCargando] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -54,70 +53,76 @@ function NuevaSolicitud() {
       .includes(busqueda.toLowerCase())
   );
 
-  const agregarProducto = (producto) => {
-    setMensaje("");
+  // ACTUALIZAR CANTIDAD DESDE LA LISTA DE PRODUCTOS
+  const actualizarCantidad = (producto, valor) => {
     setError("");
+    setMensaje("");
+
+    const cantidad = valor === "" ? "" : Number(valor);
+
+    if (cantidad !== "" && (!Number.isInteger(cantidad) || cantidad < 0)) {
+      return;
+    }
+
+    if (cantidad !== "" && cantidad > producto.stockActual) {
+      setError(
+        `El stock disponible de ${producto.nombre} es ${producto.stockActual}.`
+      );
+      return;
+    }
+
+    setCantidades((actual) => ({
+      ...actual,
+      [producto.id]: valor,
+    }));
 
     setCarrito((actual) => {
-      const existente = actual.find((item) => item.productoId === producto.id);
+      const existente = actual.find(
+        (item) => item.productoId === producto.id
+      );
 
-      if (existente) {
-        if (existente.cantidad >= producto.stockActual) {
-          setError("No puedes solicitar más unidades que el stock disponible.");
-          return actual;
-        }
-
-        return actual.map((item) =>
-          item.productoId === producto.id
-            ? { ...item, cantidad: item.cantidad + 1 }
-            : item
+      // Si está vacío o es cero, eliminar del carrito
+      if (cantidad === "" || cantidad === 0) {
+        return actual.filter(
+          (item) => item.productoId !== producto.id
         );
       }
 
-      if (producto.stockActual <= 0) {
-        setError("Este producto no tiene stock disponible.");
-        return actual;
+      const nuevoItem = {
+        productoId: producto.id,
+        nombre: producto.nombre,
+        codigo: producto.codigo,
+        unidad: producto.unidad,
+        stockActual: producto.stockActual,
+        cantidad,
+      };
+
+      if (existente) {
+        return actual.map((item) =>
+          item.productoId === producto.id ? nuevoItem : item
+        );
       }
 
-      return [
-        ...actual,
-        {
-          productoId: producto.id,
-          nombre: producto.nombre,
-          codigo: producto.codigo,
-          unidad: producto.unidad,
-          stockActual: producto.stockActual,
-          cantidad: 1,
-        },
-      ];
+      return [...actual, nuevoItem];
     });
   };
 
-  const cambiarCantidad = (productoId, cantidad) => {
-    setCarrito((actual) =>
-      actual.map((item) =>
-        item.productoId === productoId
-          ? {
-              ...item,
-              cantidad: Math.max(
-                1,
-                Math.min(Number(cantidad) || 1, item.stockActual)
-              ),
-            }
-          : item
-      )
-    );
-  };
-
+  // ELIMINAR PRODUCTO DEL CARRITO
   const eliminarProducto = (productoId) => {
     setCarrito((actual) =>
       actual.filter((item) => item.productoId !== productoId)
     );
+
+    setCantidades((actual) => ({
+      ...actual,
+      [productoId]: "",
+    }));
   };
 
+  // ENVIAR SOLICITUD
   const enviarSolicitud = async () => {
     if (carrito.length === 0) {
-      setError("Agrega al menos un producto a tu solicitud.");
+      setError("Ingresa la cantidad de al menos un producto.");
       return;
     }
 
@@ -135,8 +140,10 @@ function NuevaSolicitud() {
       });
 
       setCarrito([]);
+      setCantidades({});
       setObservacion("");
       setMensaje("¡Tu solicitud fue enviada correctamente!");
+
     } catch (error) {
       setError(
         error.response?.data?.mensaje ||
@@ -149,11 +156,12 @@ function NuevaSolicitud() {
 
   return (
     <div className="nueva-solicitud">
+
       <div className="solicitud-header">
         <div>
           <span className="eyebrow">PORTAL DE PERSONAL</span>
           <h1>Nueva solicitud</h1>
-          <p>Selecciona los materiales que necesitas solicitar.</p>
+          <p>Selecciona los materiales e indica las cantidades que necesitas.</p>
         </div>
       </div>
 
@@ -171,7 +179,10 @@ function NuevaSolicitud() {
       )}
 
       <div className="ns-layout">
+
+        {/* LISTA DE PRODUCTOS */}
         <section className="ns-productos">
+
           <div className="ns-categorias">
             <button
               className={tipoInventario === "PAPELERIA" ? "activo" : ""}
@@ -199,7 +210,9 @@ function NuevaSolicitud() {
           </div>
 
           {cargando ? (
-            <div className="ns-vacio">Cargando productos...</div>
+            <div className="ns-vacio">
+              Cargando productos...
+            </div>
           ) : productosFiltrados.length === 0 ? (
             <div className="ns-vacio">
               <Package size={32} />
@@ -207,52 +220,63 @@ function NuevaSolicitud() {
             </div>
           ) : (
             <div className="ns-lista-productos">
+
               {productosFiltrados.map((producto) => {
-                const seleccionado = carrito.some(
-                  (item) => item.productoId === producto.id
-                );
+                const cantidad = cantidades[producto.id] ?? "";
 
                 return (
                   <div className="ns-producto" key={producto.id}>
+
                     <div className="ns-producto-info">
                       <span>{producto.codigo}</span>
+
                       <strong>{producto.nombre}</strong>
+
                       <small>
                         {producto.categoria?.nombre || "Sin categoría"} ·{" "}
                         {producto.unidad}
                       </small>
+
                       <small>
                         Stock disponible: {producto.stockActual}
                       </small>
                     </div>
 
-                    <button
-                      className="ns-agregar"
-                      onClick={() => agregarProducto(producto)}
-                      disabled={
-                        producto.stockActual <= 0 ||
-                        (seleccionado &&
-                          carrito.find(
-                            (item) => item.productoId === producto.id
-                          )?.cantidad >= producto.stockActual)
-                      }
-                    >
-                      <Plus size={17} />
-                      Agregar
-                    </button>
+                    <div className="ns-cantidad-producto">
+                      <label>Cantidad</label>
+
+                      <input
+                        type="number"
+                        min="0"
+                        max={producto.stockActual}
+                        step="1"
+                        placeholder="0"
+                        value={cantidad}
+                        disabled={producto.stockActual <= 0}
+                        onChange={(e) =>
+                          actualizarCantidad(producto, e.target.value)
+                        }
+                      />
+                    </div>
+
                   </div>
                 );
               })}
+
             </div>
           )}
+
         </section>
 
+        {/* CARRITO */}
         <aside className="ns-carrito">
+
           <div className="ns-carrito-titulo">
             <h2>
               <ShoppingCart size={20} />
               Mi solicitud
             </h2>
+
             <span>{carrito.length} productos</span>
           </div>
 
@@ -260,50 +284,22 @@ function NuevaSolicitud() {
             <div className="ns-carrito-vacio">
               <ShoppingCart size={35} />
               <p>Aún no agregaste materiales.</p>
-              <small>Selecciona productos para comenzar.</small>
+              <small>Ingresa una cantidad en los productos.</small>
             </div>
           ) : (
             <div className="ns-carrito-items">
+
               {carrito.map((item) => (
                 <div className="ns-carrito-item" key={item.productoId}>
+
                   <div className="ns-item-info">
                     <strong>{item.nombre}</strong>
                     <small>{item.codigo}</small>
                   </div>
 
-                  <div className="ns-cantidad">
-                    <button
-                      onClick={() =>
-                        cambiarCantidad(
-                          item.productoId,
-                          item.cantidad - 1
-                        )
-                      }
-                    >
-                      <Minus size={14} />
-                    </button>
-
-                    <input
-                      type="number"
-                      min="1"
-                      max={item.stockActual}
-                      value={item.cantidad}
-                      onChange={(e) =>
-                        cambiarCantidad(item.productoId, e.target.value)
-                      }
-                    />
-
-                    <button
-                      onClick={() =>
-                        cambiarCantidad(
-                          item.productoId,
-                          item.cantidad + 1
-                        )
-                      }
-                      disabled={item.cantidad >= item.stockActual}
-                    >
-                      <Plus size={14} />
-                    </button>
+                  <div className="ns-item-cantidad">
+                    <strong>{item.cantidad}</strong>
+                    <small>{item.unidad}</small>
                   </div>
 
                   <button
@@ -313,13 +309,16 @@ function NuevaSolicitud() {
                   >
                     <Trash2 size={17} />
                   </button>
+
                 </div>
               ))}
+
             </div>
           )}
 
           <div className="ns-observacion">
             <label>Observación (opcional)</label>
+
             <textarea
               rows="3"
               placeholder="Indica para qué necesitas los materiales..."
@@ -341,7 +340,9 @@ function NuevaSolicitud() {
             El envío no descuenta stock. Los materiales se descontarán
             cuando el administrador registre la entrega.
           </p>
+
         </aside>
+
       </div>
     </div>
   );

@@ -466,3 +466,72 @@
     padding: 10px;
   }
 }
+
+/* CANTIDAD DIRECTAMENTE EN PRODUCTOS */
+.ns-cantidad-producto {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  min-width: 85px;
+  flex-shrink: 0;
+}
+
+.ns-cantidad-producto label {
+  font-size: 12px;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.ns-cantidad-producto input {
+  width: 75px;
+  height: 38px;
+  border: 1px solid #dbe1e8;
+  border-radius: 8px;
+  text-align: center;
+  font-size: 15px;
+  font-weight: 600;
+  color: #222;
+  outline: none;
+  background: #fff;
+}
+
+.ns-cantidad-producto input:focus {
+  border-color: #4fad35;
+  box-shadow: 0 0 0 3px rgba(79, 173, 53, 0.12);
+}
+
+.ns-cantidad-producto input:disabled {
+  background: #f1f5f9;
+  cursor: not-allowed;
+  opacity: 0.6;
+}
+
+/* CANTIDAD EN EL CARRITO */
+.ns-item-cantidad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 48px;
+  gap: 2px;
+}
+
+.ns-item-cantidad strong {
+  font-size: 15px;
+  color: #222;
+}
+
+.ns-item-cantidad small {
+  font-size: 11px;
+  color: #64748b;
+}
+
+@media (max-width: 480px) {
+  .ns-cantidad-producto {
+    min-width: 70px;
+  }
+
+  .ns-cantidad-producto input {
+    width: 65px;
+  }
+}
