@@ -1094,3 +1094,110 @@ td {
     border-radius: 9px;
   }
 }
+/* =========================================
+   HEADER RESPONSIVE - AJUSTE FINAL
+========================================= */
+
+@media (max-width: 650px) {
+  .topbar {
+    box-sizing: border-box;
+    width: 100%;
+    height: 60px;
+    min-height: 60px;
+    padding: 0 10px;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .topbar > .icon-button {
+    width: 34px;
+    min-width: 34px;
+    height: 34px;
+    flex-shrink: 0;
+  }
+
+  .breadcrumb {
+    flex: 1;
+    min-width: 0;
+    display: flex;
+    align-items: center;
+    overflow: hidden;
+    white-space: nowrap;
+    gap: 4px;
+    font-size: 11px;
+  }
+
+  .breadcrumb-home,
+  .breadcrumb > svg {
+    display: none;
+  }
+
+  .breadcrumb-current {
+    display: block;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .topbar-actions {
+    width: auto;
+    margin-left: auto;
+    padding: 0;
+    border: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .notification-button {
+    width: 32px;
+    height: 34px;
+  }
+
+  .top-avatar {
+    width: 30px;
+    height: 30px;
+    font-size: 11px;
+  }
+
+  .btn-cerrar-sesion {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 8px 9px;
+    font-size: 10px;
+    white-space: nowrap;
+  }
+
+  .btn-cerrar-sesion svg {
+    width: 15px;
+    height: 15px;
+  }
+}
+
+@media (max-width: 380px) {
+  .topbar {
+    padding: 0 7px;
+    gap: 3px;
+  }
+
+  .topbar-actions {
+    gap: 3px;
+  }
+
+  .btn-cerrar-sesion {
+    padding: 7px;
+    font-size: 9px;
+    gap: 3px;
+  }
+
+  .top-avatar {
+    width: 28px;
+    height: 28px;
+  }
+}

@@ -578,9 +578,11 @@ if (!usuarioActual) {
           </button>
 
           <div className="breadcrumb">
-            Sistema de inventario
+            <span className="breadcrumb-home">
+              Sistema de inventario
+            </span>
             <ChevronRight size={15} />
-            <strong>{seccion}</strong>
+            <strong className="breadcrumb-current">{seccion}</strong>
           </div>
 
           
